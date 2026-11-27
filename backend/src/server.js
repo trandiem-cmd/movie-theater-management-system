@@ -12,12 +12,14 @@ import adminRoutes from "./routes/admin.routes.js";
 
 import seatRoutes from "./routes/seat.routes.js";
 import locationRoutes from "./routes/location.routes.js";
-import reservationRoutes from "./routes/reservation.routes.js";
+
 
 import { getShowtimeSeats } from "./controllers/seat.controller.js";
-
-
-
+import reservationRoutes from "./routes/reservation.routes.js";
+import pricingRoutes from "./routes/pricing.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
+import paymentVerificationRoutes from "./routes/payment.routes.js";
 
 dotenv.config();
 
@@ -45,6 +47,13 @@ app.use((req, _res, next) => {
   console.log(`${req.method} ${req.path}`);
   next();
 });
+
+// Stripe webhook MUST be registered before express.json()
+app.use(
+  "/api/stripe",
+  express.raw({ type: "application/json" }),
+  paymentRoutes
+);
 
 // Parse JSON request bodies
 app.use(express.json());
@@ -120,9 +129,13 @@ app.use('/api/theaters', locationRoutes);
 // Reservation Management
 app.use("/api/reservations", reservationRoutes);
 
+// Pricing Management
+app.use("/api/pricing", pricingRoutes);
 
+// Booking
+app.use("/api/bookings", bookingRoutes);
 
-// Start server
+// Start server - keep this last
 app.listen(PORT, () => {
   console.log(`RIO Cinema API listening at http://localhost:${PORT}`);
 });

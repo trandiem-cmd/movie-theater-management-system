@@ -1,6 +1,9 @@
 import pool from "../config/database.js";
 import { validateCreateReservation } from "../validators/reservation.validator.js";
 
+const isValidId = (value) =>
+  Number.isSafeInteger(value) && value > 0;
+
 // Helper function for error responses
 function sendError(res, status, message) {
   return res.status(status).json({
@@ -17,203 +20,612 @@ export async function createReservation(req, res) {
     return sendError(res, 400, validation.error);
   }
 
-  const { showtimeId, seatIds } = validation.value;
+  const { showtimeId, seatIds, wheelchairSpaceIds, totalSelected } = validation.value;
 
   // Get customer information from the session
   const user = req.session?.user;
+  const userId = user?.user_id ?? null;
+  const customerEmail = user
+    ? user.email.trim().toLowerCase()
+    : validation.value.customerEmail;
 
-  if (!user) {
-    return sendError(res, 401, "Authentication required");
+  // Validate customer email.
+  if (!customerEmail) {
+    return sendError(res, 400, "A valid customer email is required");
   }
 
-  const userId = user.user_id;
-  const customerEmail = user.email;
   const client = await pool.connect();
 
-try {
-  await client.query("BEGIN");
+  try {
+    await client.query("BEGIN");
 
-  // Check whether the showtime exists and lock it
-  const showtimeResult = await client.query(
-    `SELECT showtime_id, room_id
-     FROM showtimes
-     WHERE showtime_id = $1
-     FOR UPDATE`,
-    [showtimeId]
-  );
+    // Lock the showtime so simultaneous reservation requests
+    // for this screening are processed safely.
+    const showtimeResult = await client.query(
+      `SELECT showtime_id, room_id, status, start_time
+       FROM showtimes
+       WHERE showtime_id = $1
+       FOR UPDATE`,
+      [showtimeId]
+    );
 
-  if (showtimeResult.rows.length === 0) {
-    await client.query("ROLLBACK");
-    return sendError(res, 404, "Showtime not found");
-  }
-
-  const roomId = showtimeResult.rows[0].room_id;
-
-  // Check and lock selected seats
-const seatsResult = await client.query(
-  `SELECT seat_id, row_number, seat_number, status
-   FROM seats
-   WHERE room_id = $1
-     AND seat_id = ANY($2::int[])
-   ORDER BY seat_id
-   FOR UPDATE`,
-  [roomId, seatIds]
-);
-
-// Check whether all selected seats exist in this room
-if (seatsResult.rows.length !== seatIds.length) {
-  await client.query("ROLLBACK");
-  return sendError(
-    res,
-    400,
-    "One or more selected seats do not belong to this room"
-  );
-}
-
-// Check whether any selected seats are inactive
-const inactiveSeats = seatsResult.rows.filter(
-  (seat) => seat.status !== "active"
-);
-
-if (inactiveSeats.length > 0) {
-  await client.query("ROLLBACK");
-  return sendError(res, 409, "One or more selected seats are unavailable");
-}
-
-// Mark expired reservations
-await client.query(
-  `UPDATE reservations
-   SET status = 'expired'
-   WHERE showtime_id = $1
-     AND status = 'active'
-     AND expires_at <= NOW()`,
-  [showtimeId]
-);
-
-// Release seats belonging to expired reservations
-await client.query(
-  `UPDATE showtime_seat_allocations AS a
-   SET status = 'released',
-       reservation_id = NULL,
-       booking_id = NULL,
-       expires_at = NULL
-   FROM reservations AS r
-   WHERE a.reservation_id = r.reservation_id
-     AND a.showtime_id = $1
-     AND a.status = 'held'
-     AND r.status = 'expired'`,
-  [showtimeId]
-);
-
-// Check whether selected seats are already held or booked
-const conflictResult = await client.query(
-  `SELECT seat_id, status
-   FROM showtime_seat_allocations
-   WHERE showtime_id = $1
-     AND seat_id = ANY($2::int[])
-     AND status IN ('held', 'booked')
-   FOR UPDATE`,
-  [showtimeId, seatIds]
-);
-
-// Reject reservation if any selected seat is unavailable
-if (conflictResult.rows.length > 0) {
-  const unavailableSeatIds = conflictResult.rows.map(
-    (seat) => seat.seat_id
-  );
-
-  console.log("Conflict rows:", conflictResult.rows);
-  console.log("Unavailable seat IDs:", unavailableSeatIds);
-
-  await client.query("ROLLBACK");
-
-  return res.status(409).json({
-    success: false,
-    message: "One or more selected seats are no longer available",
-    unavailableSeatIds,
-  });
-}
-
-// Create a temporary reservation for 10 minutes
-const reservationResult = await client.query(
-  `INSERT INTO reservations (
-     user_id,
-     showtime_id,
-     customer_email,
-     booking_method,
-     status,
-     expires_at
-   )
-   VALUES ($1, $2, $3, $4, 'active',
-           NOW() + INTERVAL '10 minutes')
-   RETURNING reservation_id, status, created_at, expires_at`,
-  [userId, showtimeId, customerEmail, "online"]
-);
-
-const reservation = reservationResult.rows[0];
-
-// Hold each selected seat
-for (const seatId of seatIds) {
-  const allocationResult = await client.query(
-    `INSERT INTO showtime_seat_allocations (
-       showtime_id,
-       room_id,
-       seat_id,
-       reservation_id,
-       status,
-       expires_at
-     )
-     VALUES ($1, $2, $3, $4, 'held', $5)
-     ON CONFLICT (showtime_id, seat_id)
-     WHERE seat_id IS NOT NULL
-     DO UPDATE SET
-       reservation_id = EXCLUDED.reservation_id,
-       status = 'held',
-       expires_at = EXCLUDED.expires_at,
-       booking_id = NULL,
-       base_price = NULL,
-       final_price = NULL,
-       applied_policies = '[]'::jsonb
-     WHERE showtime_seat_allocations.status = 'released'
-     RETURNING allocation_id`,
-    [
-      showtimeId,
-      roomId,
-      seatId,
-      reservation.reservation_id,
-      reservation.expires_at,
-    ]
-  );
-
-  if (allocationResult.rows.length === 0) {
-    await client.query("ROLLBACK");
-    return sendError(res, 409, "Selected seat is no longer available");
-  }
-}
-      await client.query("COMMIT");
-      return res.status(201).json({
-  success: true,
-  message: "Seats reserved successfully",
-  data: {
-    id: reservation.reservation_id,
-    userId,
-    showtimeId,
-    seatIds,
-    status: reservation.status,
-    expiresAt: reservation.expires_at,
-  },
-});
-
-    } catch (error) {
+    if (showtimeResult.rows.length === 0) {
       await client.query("ROLLBACK");
-
-      console.error("Error creating reservation:", error);
-
-      return sendError(res, 500, "Failed to create reservation");
-
-    } finally {
-      client.release();
+      return sendError(res, 404, "Showtime not found");
     }
+
+    const showtime = showtimeResult.rows[0];
+
+    if (
+      showtime.status !== "scheduled" ||
+      new Date(showtime.start_time) <= new Date()
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(
+        res,
+        400,
+        "This showtime is no longer available"
+      );
+    }
+
+    // Mark expired reservations.
+    await client.query(
+      `UPDATE reservations
+       SET status = 'expired'
+       WHERE showtime_id = $1
+         AND status = 'active'
+         AND expires_at <= NOW()`,
+      [showtimeId]
+    );
+
+    // Release seats belonging to expired or cancelled reservations.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           booking_id = NULL,
+           expires_at = NULL
+       WHERE showtime_id = $1
+         AND status = 'held'
+         AND (
+           expires_at <= NOW()
+           OR reservation_id IN (
+             SELECT reservation_id
+             FROM reservations
+             WHERE status IN ('expired', 'cancelled')
+           )
+         )`,
+      [showtimeId]
+    );
+
+    // Check regular seats belong to this room and are active.
+    if (seatIds.length > 0) {
+      const seatsResult = await client.query(
+        `SELECT seat_id, status
+         FROM seats
+         WHERE room_id = $1
+           AND seat_id = ANY($2::int[])
+         ORDER BY seat_id
+         FOR UPDATE`,
+        [showtime.room_id, seatIds]
+      );
+
+      if (seatsResult.rows.length !== seatIds.length) {
+        await client.query("ROLLBACK");
+        return sendError(
+          res,
+          400,
+          "One or more selected seats do not belong to this showtime"
+        );
+      }
+
+      if (
+        seatsResult.rows.some(
+          (seat) => seat.status !== "active"
+        )
+      ) {
+        await client.query("ROLLBACK");
+        return sendError(
+          res,
+          400,
+          "One or more selected seats are unavailable"
+        );
+      }
+    }
+
+    // Check wheelchair spaces belong to this room and are active.
+    if (wheelchairSpaceIds.length > 0) {
+      const spacesResult = await client.query(
+        `SELECT wheelchair_space_id, status
+         FROM wheelchair_spaces
+         WHERE room_id = $1
+           AND wheelchair_space_id = ANY($2::int[])
+         ORDER BY wheelchair_space_id
+         FOR UPDATE`,
+        [showtime.room_id, wheelchairSpaceIds]
+      );
+
+      if (spacesResult.rows.length !== wheelchairSpaceIds.length) {
+        await client.query("ROLLBACK");
+        return sendError(
+          res,
+          400,
+          "One or more selected wheelchair spaces do not belong to this showtime"
+        );
+      }
+
+      if (
+        spacesResult.rows.some(
+          (space) => space.status !== "active"
+        )
+      ) {
+        await client.query("ROLLBACK");
+        return sendError(
+          res,
+          400,
+          "One or more wheelchair spaces are unavailable"
+        );
+      }
+    }
+
+    // Check whether selected seats are already held or booked
+    const conflictResult = await client.query(
+      `SELECT seat_id, wheelchair_space_id, status
+       FROM showtime_seat_allocations
+       WHERE showtime_id = $1
+         AND (seat_id = ANY($2::int[]) OR wheelchair_space_id = ANY($3::int[]))
+         AND status IN ('held', 'booked')
+       FOR UPDATE`,
+      [showtimeId, seatIds, wheelchairSpaceIds]
+    );
+
+    // Reject reservation if any selected seat is unavailable
+    if (conflictResult.rows.length > 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        success: false,
+        message: "One or more selected seats are no longer available",
+        unavailableSeatIds: conflictResult.rows
+          .filter((seat) => seat.seat_id != null)
+          .map((seat) => seat.seat_id),
+        unavailableWheelchairSpaceIds: conflictResult.rows
+          .filter((seat) => seat.wheelchair_space_id != null)
+          .map((seat) => seat.wheelchair_space_id),
+      });
+    }
+
+    // Create the temporary reservation.
+    const reservationResult = await client.query(
+      `INSERT INTO reservations (
+        user_id,
+        showtime_id,
+        customer_email,
+        booking_method,
+        status,
+        expires_at
+      ) VALUES ($1, $2, $3, 'online', 'active', NOW() + INTERVAL '10 minutes')
+      RETURNING reservation_id, user_id, showtime_id, customer_email, status, expires_at`,
+      [
+        userId,
+        showtimeId,
+        customerEmail,
+      ]
+    );
+
+    const reservation = reservationResult.rows[0];
+
+    // Hold selected regular seats.
+    for (const seatId of seatIds) {
+      const allocationResult = await client.query(
+        `INSERT INTO showtime_seat_allocations (
+           showtime_id,
+           room_id,
+           seat_id,
+           reservation_id,
+           status,
+           expires_at
+         )
+         VALUES ($1, $2, $3, $4, 'held', $5)
+         ON CONFLICT (showtime_id, seat_id)
+         WHERE seat_id IS NOT NULL
+         DO UPDATE SET
+           reservation_id = EXCLUDED.reservation_id,
+           status = 'held',
+           expires_at = EXCLUDED.expires_at,
+           booking_id = NULL,
+           base_price = NULL,
+           final_price = NULL,
+           applied_policies = '[]'::jsonb
+         WHERE showtime_seat_allocations.status = 'released'
+         RETURNING allocation_id`,
+        [
+          showtimeId,
+          showtime.room_id,
+          seatId,
+          reservation.reservation_id,
+          reservation.expires_at,
+        ]
+      );
+
+      if (allocationResult.rows.length === 0) {
+        throw new Error("SEAT_ALREADY_RESERVED");
+      }
+    }
+
+    // Hold selected wheelchair spaces.
+    for (const spaceId of wheelchairSpaceIds) {
+      const allocationResult = await client.query(
+        `INSERT INTO showtime_seat_allocations (
+           showtime_id,
+           room_id,
+           wheelchair_space_id,
+           reservation_id,
+           status,
+           expires_at
+         )
+         VALUES ($1, $2, $3, $4, 'held', $5)
+         ON CONFLICT (showtime_id, wheelchair_space_id)
+         WHERE wheelchair_space_id IS NOT NULL
+         DO UPDATE SET
+           reservation_id = EXCLUDED.reservation_id,
+           status = 'held',
+           expires_at = EXCLUDED.expires_at,
+           booking_id = NULL,
+           base_price = NULL,
+           final_price = NULL,
+           applied_policies = '[]'::jsonb
+         WHERE showtime_seat_allocations.status = 'released'
+         RETURNING allocation_id`,
+        [
+          showtimeId,
+          showtime.room_id,
+          spaceId,
+          reservation.reservation_id,
+          reservation.expires_at,
+        ]
+      );
+
+      if (allocationResult.rows.length === 0) {
+        throw new Error("SEAT_ALREADY_RESERVED");
+      }
+    }
+
+    await client.query("COMMIT");
+
+    return res.status(201).json({
+      success: true,
+      message: "Seats reserved successfully",
+      data: {
+        id: reservation.reservation_id,
+        userId,
+        reservationId: reservation.reservation_id,
+        showtimeId: reservation.showtime_id,
+        customerEmail: reservation.customer_email,
+        status: reservation.status,
+        expiresAt: reservation.expires_at,
+        reservedSeatCount: totalSelected,
+        seatIds,
+        wheelchairSpaceIds,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Error creating reservation:", error);
+
+    // A seat may have been reserved by another customer.
+    if (error.message === "SEAT_ALREADY_RESERVED") {
+      return sendError(
+        res,
+        409,
+        "One or more selected seats have just been reserved. Please refresh the seat map."
+      );
+    }
+
+    // Handle database unique-constraint conflicts.
+    if (error.code === "23505") {
+      return sendError(
+        res,
+        409,
+        "One or more selected seats have just been reserved. Please refresh the seat map."
+      );
+    }
+
+    return sendError(
+      res,
+      500,
+      "Failed to create reservation"
+    );
+  } finally {
+    client.release();
+  }
+}
+// PUT /api/reservations/:id
+// Updates the seats held by an existing active reservation.
+export async function updateReservation(req, res) {
+  const reservationId = Number(req.params.id);
+
+  const {
+    showtimeId,
+    customerEmail,
+    seatIds = [],
+    wheelchairSpaceIds = [],
+  } = req.body || {};
+
+  if (!isValidId(reservationId) || !isValidId(showtimeId)) {
+    return sendError(res, 400, "Invalid reservation or showtime ID");
+  }
+
+  if (
+    typeof customerEmail !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())
+  ) {
+    return sendError(res, 400, "A valid customer email is required");
+  }
+
+  if (
+    !Array.isArray(seatIds) ||
+    !Array.isArray(wheelchairSpaceIds) ||
+    seatIds.some((id) => !isValidId(id)) ||
+    wheelchairSpaceIds.some((id) => !isValidId(id))
+  ) {
+    return sendError(res, 400, "Invalid seat selection");
+  }
+
+  if (
+    new Set(seatIds).size !== seatIds.length ||
+    new Set(wheelchairSpaceIds).size !== wheelchairSpaceIds.length
+  ) {
+    return sendError(res, 400, "Duplicate seats are not allowed");
+  }
+
+  const totalSelected = seatIds.length + wheelchairSpaceIds.length;
+
+  if (totalSelected === 0 || totalSelected > 6) {
+    return sendError(
+      res,
+      400,
+      "Select between one and six seats"
+    );
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const showtimeResult = await client.query(
+      `SELECT room_id, status, start_time
+       FROM showtimes
+       WHERE showtime_id = $1
+       FOR UPDATE`,
+      [showtimeId]
+    );
+
+    if (
+      showtimeResult.rows.length === 0 ||
+      showtimeResult.rows[0].status !== "scheduled" ||
+      new Date(showtimeResult.rows[0].start_time) <= new Date()
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(res, 400, "This showtime is no longer available");
+    }
+
+    const roomId = showtimeResult.rows[0].room_id;
+
+    // Lock the existing reservation.
+    const reservationResult = await client.query(
+      `SELECT reservation_id, user_id, showtime_id,
+              customer_email, status, expires_at
+       FROM reservations
+       WHERE reservation_id = $1
+       FOR UPDATE`,
+      [reservationId]
+    );
+
+    if (reservationResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Reservation not found");
+    }
+
+    const reservation = reservationResult.rows[0];
+    const sessionUserId = req.session?.user?.user_id ?? null;
+
+    // Only the original customer can update this reservation.
+    if (
+      reservation.customer_email !== customerEmail.trim().toLowerCase() ||
+      Number(reservation.showtime_id) !== Number(showtimeId) ||
+      (reservation.user_id == null
+        ? sessionUserId != null
+        : Number(reservation.user_id) !== Number(sessionUserId))
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(res, 403, "You cannot update this reservation");
+    }
+
+    if (
+      reservation.status !== "active" ||
+      new Date(reservation.expires_at) <= new Date()
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(res, 410, "This reservation has expired");
+    }
+
+    // Verify regular seats belong to this auditorium and are active.
+    if (seatIds.length > 0) {
+      const result = await client.query(
+        `SELECT seat_id, status
+         FROM seats
+         WHERE room_id = $1
+           AND seat_id = ANY($2::int[])
+         ORDER BY seat_id
+         FOR UPDATE`,
+        [roomId, seatIds]
+      );
+
+      if (
+        result.rows.length !== seatIds.length ||
+        result.rows.some((seat) => seat.status !== "active")
+      ) {
+        await client.query("ROLLBACK");
+        return sendError(res, 400, "One or more selected seats are unavailable");
+      }
+    }
+
+    // Verify wheelchair spaces belong to this auditorium and are active.
+    if (wheelchairSpaceIds.length > 0) {
+      const result = await client.query(
+        `SELECT wheelchair_space_id, status
+         FROM wheelchair_spaces
+         WHERE room_id = $1
+           AND wheelchair_space_id = ANY($2::int[])
+         ORDER BY wheelchair_space_id
+         FOR UPDATE`,
+        [roomId, wheelchairSpaceIds]
+      );
+
+      if (
+        result.rows.length !== wheelchairSpaceIds.length ||
+        result.rows.some((space) => space.status !== "active")
+      ) {
+        await client.query("ROLLBACK");
+        return sendError(
+          res,
+          400,
+          "One or more wheelchair spaces are unavailable"
+        );
+      }
+    }
+
+    // Release seats removed from this reservation.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE reservation_id = $1
+         AND status = 'held'
+         AND seat_id IS NOT NULL
+         AND NOT (seat_id = ANY($2::int[]))`,
+      [reservationId, seatIds]
+    );
+
+    // Release wheelchair spaces removed from this reservation.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE reservation_id = $1
+         AND status = 'held'
+         AND wheelchair_space_id IS NOT NULL
+         AND NOT (wheelchair_space_id = ANY($2::int[]))`,
+      [reservationId, wheelchairSpaceIds]
+    );
+
+    // Add new seats, or keep seats already held by this reservation.
+    for (const seatId of seatIds) {
+      const result = await client.query(
+        `INSERT INTO showtime_seat_allocations (
+           showtime_id, room_id, seat_id,
+           reservation_id, status, expires_at
+         )
+         VALUES ($1, $2, $3, $4, 'held', $5)
+         ON CONFLICT (showtime_id, seat_id)
+         WHERE seat_id IS NOT NULL
+         DO UPDATE SET
+           reservation_id = EXCLUDED.reservation_id,
+           status = 'held',
+           expires_at = EXCLUDED.expires_at,
+           booking_id = NULL,
+           base_price = NULL,
+           final_price = NULL,
+           applied_policies = '[]'::jsonb
+         WHERE showtime_seat_allocations.status = 'released'
+            OR (showtime_seat_allocations.status = 'held'
+                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+         RETURNING allocation_id`,
+        [
+          showtimeId,
+          roomId,
+          seatId,
+          reservationId,
+          reservation.expires_at,
+        ]
+      );
+
+      if (result.rows.length === 0) {
+        throw new Error("SEAT_ALREADY_RESERVED");
+      }
+    }
+
+    for (const spaceId of wheelchairSpaceIds) {
+      const result = await client.query(
+        `INSERT INTO showtime_seat_allocations (
+           showtime_id, room_id, wheelchair_space_id,
+           reservation_id, status, expires_at
+         )
+         VALUES ($1, $2, $3, $4, 'held', $5)
+         ON CONFLICT (showtime_id, wheelchair_space_id)
+         WHERE wheelchair_space_id IS NOT NULL
+         DO UPDATE SET
+           reservation_id = EXCLUDED.reservation_id,
+           status = 'held',
+           expires_at = EXCLUDED.expires_at,
+           booking_id = NULL,
+           base_price = NULL,
+           final_price = NULL,
+           applied_policies = '[]'::jsonb
+         WHERE showtime_seat_allocations.status = 'released'
+            OR (showtime_seat_allocations.status = 'held'
+                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+         RETURNING allocation_id`,
+        [
+          showtimeId,
+          roomId,
+          spaceId,
+          reservationId,
+          reservation.expires_at,
+        ]
+      );
+
+      if (result.rows.length === 0) {
+        throw new Error("SEAT_ALREADY_RESERVED");
+      }
+    }
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Reservation updated successfully",
+      data: {
+        reservationId,
+        showtimeId,
+        customerEmail: reservation.customer_email,
+        status: reservation.status,
+        expiresAt: reservation.expires_at,
+        reservedSeatCount: totalSelected,
+        seatIds,
+        wheelchairSpaceIds,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Error updating reservation:", error);
+
+    if (error.message === "SEAT_ALREADY_RESERVED" || error.code === "23505") {
+      return sendError(
+        res,
+        409,
+        "One or more selected seats have just been reserved. Please refresh the seat map."
+      );
+    }
+
+    return sendError(res, 500, "Failed to update reservation");
+  } finally {
+    client.release();
+  }
 }
 
 // GET /api/reservations/:id
@@ -254,41 +666,41 @@ export async function getReservation(req, res) {
     }
 
     // Determine the current reservation status
-let currentStatus = reservation.status;
+    let currentStatus = reservation.status;
 
-if (
-  currentStatus === "active" &&
-  new Date(reservation.expires_at).getTime() <= Date.now()
-) {
-  currentStatus = "expired";
-}
+    if (
+      currentStatus === "active" &&
+      new Date(reservation.expires_at).getTime() <= Date.now()
+    ) {
+      currentStatus = "expired";
+    }
 
-// Retrieve seats associated with the reservation
-const seatsResult = await pool.query(
-  `SELECT seat_id
-   FROM showtime_seat_allocations
-   WHERE reservation_id = $1
-     AND seat_id IS NOT NULL
-   ORDER BY seat_id`,
-  [reservationId]
-);
+    // Retrieve seats associated with the reservation
+    const seatsResult = await pool.query(
+      `SELECT seat_id
+       FROM showtime_seat_allocations
+       WHERE reservation_id = $1
+         AND seat_id IS NOT NULL
+       ORDER BY seat_id`,
+      [reservationId]
+    );
 
-const seatIds = seatsResult.rows.map(
-  (seat) => seat.seat_id
-);
+    const seatIds = seatsResult.rows.map(
+      (seat) => seat.seat_id
+    );
 
-// Return reservation details
-return res.status(200).json({
-  success: true,
-  data: {
-    id: reservation.reservation_id,
-    showtimeId: reservation.showtime_id,
-    seatIds,
-    status: currentStatus,
-    createdAt: reservation.created_at,
-    expiresAt: reservation.expires_at,
-  },
-});
+    // Return reservation details
+    return res.status(200).json({
+      success: true,
+      data: {
+        id: reservation.reservation_id,
+        showtimeId: reservation.showtime_id,
+        seatIds,
+        status: currentStatus,
+        createdAt: reservation.created_at,
+        expiresAt: reservation.expires_at,
+      },
+    });
 
   } catch (error) {
     console.error("Error retrieving reservation:", error);
@@ -315,114 +727,115 @@ export async function cancelReservation(req, res) {
 
   const client = await pool.connect();
 
-try {
-  await client.query("BEGIN");
+  try {
+    await client.query("BEGIN");
 
-  // Find the reservation's showtime
-  const lookupResult = await client.query(
-    `SELECT showtime_id
-     FROM reservations
-     WHERE reservation_id = $1`,
-    [reservationId]
-  );
+    // Find the reservation's showtime
+    const lookupResult = await client.query(
+      `SELECT showtime_id
+       FROM reservations
+       WHERE reservation_id = $1`,
+      [reservationId]
+    );
 
-  if (lookupResult.rows.length === 0) {
+    if (lookupResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Reservation not found");
+    }
+
+    const showtimeId = lookupResult.rows[0].showtime_id;
+
+    // Lock the showtime first
+    await client.query(
+      `SELECT showtime_id
+       FROM showtimes
+       WHERE showtime_id = $1
+       FOR UPDATE`,
+      [showtimeId]
+    );
+
+    // Retrieve and lock the reservation
+    const reservationResult = await client.query(
+      `SELECT reservation_id, user_id, status, expires_at
+       FROM reservations
+       WHERE reservation_id = $1
+       FOR UPDATE`,
+      [reservationId]
+    );
+
+    if (reservationResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Reservation not found");
+    }
+
+    const reservation = reservationResult.rows[0];
+
+    // Check reservation ownership
+    if (reservation.user_id !== user.user_id) {
+      await client.query("ROLLBACK");
+      return sendError(res, 403, "Access denied");
+    }
+
+    // Prevent cancellation of converted reservations
+    if (reservation.status === "converted") {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "Converted reservations cannot be cancelled");
+    }
+
+    // Check whether the reservation is already cancelled
+    if (reservation.status === "cancelled") {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "Reservation is already cancelled");
+    }
+
+    // Check whether the reservation has expired
+    if (
+      reservation.status === "expired" ||
+      new Date(reservation.expires_at).getTime() <= Date.now()
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "Reservation has expired");
+    }
+
+    // Update reservation status
+    await client.query(
+      `UPDATE reservations
+       SET status = 'cancelled'
+       WHERE reservation_id = $1`,
+      [reservationId]
+    );
+
+    // Release seats held by this reservation
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           booking_id = NULL,
+           expires_at = NULL
+       WHERE reservation_id = $1
+         AND status = 'held'`,
+      [reservationId]
+    );
+
+    await client.query("COMMIT");
+
+    return res.status(200).json({
+      success: true,
+      message: "Reservation cancelled successfully",
+      data: {
+        id: reservationId,
+        status: "cancelled",
+      },
+    });
+
+  } catch (error) {
     await client.query("ROLLBACK");
-    return sendError(res, 404, "Reservation not found");
+
+    console.error("Error cancelling reservation:", error);
+
+    return sendError(res, 500, "Failed to cancel reservation");
+
+  } finally {
+    client.release();
   }
-
-  const showtimeId = lookupResult.rows[0].showtime_id;
-
-  // Lock the showtime first
-  await client.query(
-    `SELECT showtime_id
-     FROM showtimes
-     WHERE showtime_id = $1
-     FOR UPDATE`,
-    [showtimeId]
-  );
-
-  // Retrieve and lock the reservation
-  const reservationResult = await client.query(
-    `SELECT reservation_id, user_id, status, expires_at
-     FROM reservations
-     WHERE reservation_id = $1
-     FOR UPDATE`,
-    [reservationId]
-  );
-
-  if (reservationResult.rows.length === 0) {
-    await client.query("ROLLBACK");
-    return sendError(res, 404, "Reservation not found");
-  }
-
-  const reservation = reservationResult.rows[0];
-
-  // Check reservation ownership
-if (reservation.user_id !== user.user_id) {
-  await client.query("ROLLBACK");
-  return sendError(res, 403, "Access denied");
-}
-
-// Prevent cancellation of converted reservations
-if (reservation.status === "converted") {
-  await client.query("ROLLBACK");
-  return sendError(res, 409, "Converted reservations cannot be cancelled");
-}
-
-// Check whether the reservation is already cancelled
-if (reservation.status === "cancelled") {
-  await client.query("ROLLBACK");
-  return sendError(res, 409, "Reservation is already cancelled");
-}
-
-// Check whether the reservation has expired
-if (
-  reservation.status === "expired" ||
-  new Date(reservation.expires_at).getTime() <= Date.now()
-) {
-  await client.query("ROLLBACK");
-  return sendError(res, 409, "Reservation has expired");
-}
-
-// Update reservation status
-await client.query(
-  `UPDATE reservations
-   SET status = 'cancelled'
-   WHERE reservation_id = $1`,
-  [reservationId]
-);
-
-// Release seats held by this reservation
-await client.query(
-  `UPDATE showtime_seat_allocations
-   SET status = 'released',
-       reservation_id = NULL,
-       booking_id = NULL,
-       expires_at = NULL
-   WHERE reservation_id = $1
-     AND status = 'held'`,
-  [reservationId]
-);
-
-  await client.query("COMMIT");
-  return res.status(200).json({
-  success: true,
-  message: "Reservation cancelled successfully",
-  data: {
-    id: reservationId,
-    status: "cancelled",
-  },
-});
-
-} catch (error) {
-  await client.query("ROLLBACK");
-
-  console.error("Error cancelling reservation:", error);
-
-  return sendError(res, 500, "Failed to cancel reservation");
-
-} finally {
-  client.release();
-}
 }

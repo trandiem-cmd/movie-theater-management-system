@@ -10,6 +10,7 @@ import BookingProgress from "../../components/booking/BookingProgress";
 import ReservationSummary from "../../components/booking/ReservationSummary";
 
 import "./SeatSelectionPage.css";
+import BookingFlow from "../../components/booking/BookingFlow";
 
 function SeatSelectionPage() {
   const { id: showtimeId } = useParams();
@@ -31,6 +32,8 @@ function SeatSelectionPage() {
   const [selectedWheelchairSpaces, setSelectedWheelchairSpaces] = useState([]);
   const [seatLimitError, setSeatLimitError] = useState("");
   const [currentStep, setCurrentStep] = useState(1);
+  const [hasStartedBooking, setHasStartedBooking] = useState(false);
+  const [syncKey, setSyncKey] = useState(0);
 
   const formattedShowtime = showtime
     ? {
@@ -198,7 +201,14 @@ function SeatSelectionPage() {
     ]);
   }
 
-  
+  function handleContinueToBooking() {
+    if (hasStartedBooking) {
+      setSyncKey((previous) => previous + 1);
+    }
+
+    setHasStartedBooking(true);
+    setCurrentStep(2);
+  }
   return (
     <div className="seat-selection-page">
       {currentStep === 1 ? (
@@ -237,7 +247,7 @@ function SeatSelectionPage() {
         }}
       />
 
-      {currentStep === 1 ? (
+      {currentStep === 1 && (
         <>
           <h1>Select Your Seats</h1>
           <p>Choose your preferred seats for this showtime.</p>
@@ -269,31 +279,41 @@ function SeatSelectionPage() {
               <SeatLegend isCustomer />
               </div>
             </section>
-           <ReservationSummary
-            selectedSeats={selectedSeats}
-            selectedWheelchairSpaces={selectedWheelchairSpaces}
-            seats={seats}
-            seatLimitError={seatLimitError}
-            seatsLoading={seatsLoading}
-            seatsError={seatsError}
-            onClearSelection={() => {
-              setSelectedSeats([]);
-              setSelectedWheelchairSpaces([]);
-              setSeatLimitError("");
-            }}
-            onContinue={() => setCurrentStep(2)}
-          />
-        </div>
-        </>
-      ) : (
-        <section className="booking-next-step">
-          <h2>Sign in / Continue as Guest</h2>
-          <div className="booking-placeholder">
-            Sign-in and guest booking options will be available
-            when connected to the booking system.
+            <ReservationSummary
+              selectedSeats={selectedSeats}
+              selectedWheelchairSpaces={selectedWheelchairSpaces}
+              seats={seats}
+              seatLimitError={seatLimitError}
+              seatsLoading={seatsLoading}
+              seatsError={seatsError}
+              onClearSelection={() => {
+                setSelectedSeats([]);
+                setSelectedWheelchairSpaces([]);
+                setSeatLimitError("");
+              }}
+              onContinue={handleContinueToBooking}
+            />
           </div>
-        </section>
+        </>
       )}
+      {hasStartedBooking && (
+  <div
+    style={{
+      display: currentStep === 1 ? "none" : "block",
+    }}
+  >
+    <BookingFlow
+      selectedSeats={selectedSeats}
+      selectedWheelchairSpaces={selectedWheelchairSpaces}
+      seats={seats}
+      wheelchairSpaces={wheelchairSpaces}
+      showtime={formattedShowtime}
+      showtimeId={showtimeId}
+      onStepChange={setCurrentStep}
+      syncKey={syncKey}
+    />
+  </div>
+)}
     </div>
   );
 }
