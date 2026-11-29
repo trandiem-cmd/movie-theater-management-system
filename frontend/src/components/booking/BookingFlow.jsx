@@ -22,6 +22,8 @@ function BookingFlow({
   onStepChange,
   syncKey = 0,
   restoredReservation = null,
+  onReservationChange,
+  onBusyChange,
 }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -38,6 +40,23 @@ function BookingFlow({
 
   const bookingRequestLock = useRef(false);
   const previousSyncKey = useRef(syncKey);
+
+  // Share the current reservation with the seat selection page.
+useEffect(() => {
+  onReservationChange?.(reservation);
+}, [reservation, onReservationChange]);
+
+// Prevent cancellation while a booking operation is in progress.
+useEffect(() => {
+  onBusyChange?.(
+    authLoading || reservationLoading || bookingLoading
+  );
+}, [
+  authLoading,
+  reservationLoading,
+  bookingLoading,
+  onBusyChange,
+]);
 
   function goToStep(step, progressStep) {
     setCurrentStep(step);
@@ -475,6 +494,7 @@ function BookingFlow({
       // Remove the saved reservation after successful booking creation.
       sessionStorage.removeItem(`reservation-${showtimeId}`);
       sessionStorage.removeItem(`booking-step-${showtimeId}`);
+      setReservation(null);
 
       // Save Booking information.
       setBooking(bookingData);

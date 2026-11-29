@@ -22,6 +22,6 @@ router.put("/:id", updateReservation);
 router.get("/:id", getReservation);
 
 // Cancel a reservation
-router.delete("/:id", requireAuth, cancelReservation);
+router.delete("/:id", cancelReservation);
 
 export default router;

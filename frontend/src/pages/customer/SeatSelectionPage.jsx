@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { getShowtimeSeats, getReservation } from "../../api";
+import {
+  getShowtimeSeats,
+  getReservation,
+  cancelReservation,
+} from "../../api";
 
 import SeatMap from "../../components/seat/SeatMap";
 import SeatLegend from "../../components/seat/SeatLegend";
@@ -35,6 +39,11 @@ function SeatSelectionPage() {
   const [hasStartedBooking, setHasStartedBooking] = useState(false);
   const [syncKey, setSyncKey] = useState(0);
   const [restoredReservation, setRestoredReservation] = useState(null);
+  const [activeReservation, setActiveReservation] = useState(null);
+  const [cancellingReservation, setCancellingReservation] = useState(false);
+  const [reservationError, setReservationError] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [seatRefreshKey, setSeatRefreshKey] = useState(0);
 
   // Remember whether the customer is on the seat selection page.
   useEffect(() => {
@@ -261,7 +270,7 @@ function SeatSelectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [showtimeId]);
+  }, [showtimeId, seatRefreshKey]);
 
   const totalSelected =
     selectedSeats.length + selectedWheelchairSpaces.length;
@@ -306,6 +315,44 @@ function SeatSelectionPage() {
       spaceNumber,
     ]);
   }
+
+  // Cancel the active reservation and refresh seat availability.
+async function handleCancelReservation() {
+  if (
+    !activeReservation?.reservationId ||
+    cancellingReservation ||
+    bookingBusy
+  ) {
+    return;
+  }
+
+  setCancellingReservation(true);
+  setReservationError("");
+
+  try {
+    await cancelReservation(activeReservation.reservationId);
+
+    sessionStorage.removeItem(`reservation-${showtimeId}`);
+    sessionStorage.removeItem(`booking-step-${showtimeId}`);
+
+    setActiveReservation(null);
+    setRestoredReservation(null);
+    setHasStartedBooking(false);
+    setSelectedSeats([]);
+    setSelectedWheelchairSpaces([]);
+    setSeatLimitError("");
+    setCurrentStep(1);
+    setSyncKey(0);
+
+    setSeatRefreshKey((previous) => previous + 1);
+  } catch (error) {
+    setReservationError(
+      error.message || "Failed to cancel your reservation."
+    );
+  } finally {
+    setCancellingReservation(false);
+  }
+}
 
   function handleContinueToBooking() {
     if (hasStartedBooking) {
@@ -392,6 +439,11 @@ function SeatSelectionPage() {
               seatLimitError={seatLimitError}
               seatsLoading={seatsLoading}
               seatsError={seatsError}
+              reservation={activeReservation}
+              reservationError={reservationError}
+              onCancelReservation={handleCancelReservation}
+              cancellingReservation={cancellingReservation}
+              bookingBusy={bookingBusy}
               onClearSelection={() => {
                 setSelectedSeats([]);
                 setSelectedWheelchairSpaces([]);
@@ -418,6 +470,8 @@ function SeatSelectionPage() {
       onStepChange={setCurrentStep}
       syncKey={syncKey}
       restoredReservation={restoredReservation}
+      onReservationChange={setActiveReservation}
+      onBusyChange={setBookingBusy}
     />
   </div>
 )}

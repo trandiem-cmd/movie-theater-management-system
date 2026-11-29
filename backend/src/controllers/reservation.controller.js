@@ -741,13 +741,6 @@ export async function cancelReservation(req, res) {
     return sendError(res, 400, "Invalid reservation ID");
   }
 
-  // Check authentication
-  const user = req.session?.user;
-
-  if (!user) {
-    return sendError(res, 401, "Authentication required");
-  }
-
   const client = await pool.connect();
 
   try {
@@ -793,8 +786,8 @@ export async function cancelReservation(req, res) {
 
     const reservation = reservationResult.rows[0];
 
-    // Check reservation ownership
-    if (reservation.user_id !== user.user_id) {
+   // Check reservation ownership
+  if (!ownsReservation(req, reservation)) {
       await client.query("ROLLBACK");
       return sendError(res, 403, "Access denied");
     }

@@ -11,6 +11,8 @@ function ReservationSummary({
   reservation = null,
   remainingTime = null,
   reservationError = "",
+  cancellingReservation = false,
+  bookingBusy = false,
   onClearSelection,
   onCancelReservation,
   onContinue,
@@ -171,6 +173,8 @@ function ReservationSummary({
           className="reservation-continue-button"
           disabled={
             totalSelected === 0 ||
+            cancellingReservation ||
+            bookingBusy ||
             seatsLoading ||
             Boolean(seatsError) ||
             isExpired ||
@@ -199,8 +203,11 @@ function ReservationSummary({
             type="button"
             className="reservation-secondary-button"
             onClick={onCancelReservation}
+            disabled={cancellingReservation || bookingBusy}
           >
-            Cancel Reservation
+            {cancellingReservation
+               ? "Cancelling..."
+               : "Cancel Reservation"}
           </button>
         )}
       </div>

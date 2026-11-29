@@ -114,6 +114,39 @@ export async function createBooking(req, res) {
     await client.query("BEGIN");
     transactionStarted = true;
 
+    // Retrieve the showtime ID before acquiring locks.
+    const reservationLookup = await client.query(
+      `SELECT showtime_id
+       FROM reservations
+       WHERE reservation_id = $1`,
+      [reservationId]
+    );
+
+    if (reservationLookup.rows.length === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return sendError(res, 404, "Reservation not found");
+    }
+
+    const showtimeId = reservationLookup.rows[0].showtime_id;
+
+    // Lock showtime before reservation to match reservation operations.
+    const showtimeLock = await client.query(
+      `SELECT showtime_id
+       FROM showtimes
+       WHERE showtime_id = $1
+       FOR UPDATE`,
+      [showtimeId]
+    );
+
+    if (showtimeLock.rows.length === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return sendError(res, 404, "Showtime not found");
+    }
+
     // 5. Lock reservation.
     const reservationResult = await client.query(
       `SELECT
@@ -123,7 +156,7 @@ export async function createBooking(req, res) {
           customer_email,
           status,
           expires_at,
-          (expires_at > NOW()) AS is_valid
+          (expires_at > clock_timestamp()) AS is_valid
        FROM reservations
        WHERE reservation_id = $1
        FOR UPDATE`,
@@ -139,10 +172,19 @@ export async function createBooking(req, res) {
 
     const reservation = reservationResult.rows[0];
 
+    // Revalidate the showtime after acquiring both locks.
+    if (Number(reservation.showtime_id) !== Number(showtimeId)) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return sendError(res, 409, "Reservation showtime has changed");
+    }
+
     // 6. Check reservation ownership.
     if (
       reservation.user_id == null
-        ? sessionUserId != null
+        ? sessionUserId != null ||
+          !(req.session?.guestReservationIds ?? []).includes(reservationId)
         : Number(reservation.user_id) !== Number(sessionUserId)
     ) {
       await client.query("ROLLBACK");
@@ -186,7 +228,7 @@ export async function createBooking(req, res) {
       );
     }
 
-    // 9. Lock showtime and calculate Booking expiry.
+    // 9. Read locked showtime and calculate Booking expiry.
     const showtimeResult = await client.query(
       `SELECT
           showtime_id,
@@ -198,15 +240,14 @@ export async function createBooking(req, res) {
             WHEN $2 = 'reserve'
               THEN start_time - INTERVAL '30 minutes'
             ELSE LEAST(
-              NOW() + INTERVAL '35 minutes',
+              statement_timestamp() + INTERVAL '35 minutes',
               start_time
             )
           END AS booking_expires_at,
-          NOW() AS database_time
+          statement_timestamp() AS database_time
        FROM showtimes
-       WHERE showtime_id = $1
-       FOR UPDATE`,
-      [reservation.showtime_id, bookingType]
+       WHERE showtime_id = $1`,
+      [showtimeId, bookingType]
     );
 
     if (showtimeResult.rows.length === 0) {
