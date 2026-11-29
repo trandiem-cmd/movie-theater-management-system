@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { getShowtimeSeats } from "../../api";
+import { getShowtimeSeats, getReservation } from "../../api";
 
 import SeatMap from "../../components/seat/SeatMap";
 import SeatLegend from "../../components/seat/SeatLegend";
@@ -34,6 +34,17 @@ function SeatSelectionPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [hasStartedBooking, setHasStartedBooking] = useState(false);
   const [syncKey, setSyncKey] = useState(0);
+  const [restoredReservation, setRestoredReservation] = useState(null);
+
+  // Remember whether the customer is on the seat selection page.
+  useEffect(() => {
+    if (!seatsLoading) {
+      sessionStorage.setItem(
+        `booking-step-${showtimeId}`,
+        currentStep === 1 ? "seats" : "tickets"
+      );
+    }
+  }, [currentStep, showtimeId, seatsLoading]);
 
   const formattedShowtime = showtime
     ? {
@@ -114,25 +125,120 @@ function SeatSelectionPage() {
       try {
         const result = await getShowtimeSeats(showtimeId);
         const data = result.data ?? result;
+        const loadedSeats = data.seats.map((seat) => ({
+          id: seat.seatId,
+          row: seat.rowNumber,
+          number: seat.seatNumber,
+          displayOrder: seat.displayOrder,
+          status: seat.status,
+        }));
 
-        if (!cancelled) {
-          setSeats(
-            data.seats.map((seat) => ({
-              id: seat.seatId,
-              row: seat.rowNumber,
-              number: seat.seatNumber,
-              displayOrder: seat.displayOrder,
-              status: seat.status,
-            }))
-          );
+        const loadedWheelchairSpaces = data.wheelchairSpaces.map(
+          (space) => ({
+            id: space.wheelchairSpaceId,
+            spaceNumber: space.spaceNumber,
+            status: space.status,
+          })
+        );
 
-          setWheelchairSpaces(
-            data.wheelchairSpaces.map((space) => ({
-              id: space.wheelchairSpaceId,
-              spaceNumber: space.spaceNumber,
-              status: space.status,
-            }))
-          );
+        if (cancelled) return;
+
+        setSeats(loadedSeats);
+        setWheelchairSpaces(loadedWheelchairSpaces);
+
+        // Check for an existing reservation after a page refresh.
+        const storageKey = `reservation-${showtimeId}`;
+        const savedReservationId = sessionStorage.getItem(storageKey);
+
+        if (savedReservationId) {
+          try {
+            const result = await getReservation(savedReservationId);
+            const reservation = result.data ?? result;
+
+            if (cancelled) return;
+
+            // Restore only active reservations for this showtime.
+            if (
+              reservation.status === "active" &&
+              Number(reservation.showtimeId) === Number(showtimeId) &&
+              new Date(reservation.expiresAt) > new Date()
+            ) {
+              const reservedSeats = loadedSeats.filter((seat) =>
+                reservation.seatIds.some(
+                  (id) => Number(id) === Number(seat.id)
+                )
+              );
+
+              const reservedWheelchairSpaces =
+                loadedWheelchairSpaces.filter((space) =>
+                  reservation.wheelchairSpaceIds.some(
+                    (id) => Number(id) === Number(space.id)
+                  )
+                );
+
+              if (
+                reservedSeats.length !== reservation.seatIds.length ||
+                reservedWheelchairSpaces.length !==
+                  reservation.wheelchairSpaceIds.length
+              ) {
+                throw new Error("Could not restore all reserved seats.");
+              }
+
+              setSelectedSeats(
+                reservedSeats.map((seat) => seat.number)
+              );
+
+              setSelectedWheelchairSpaces(
+                reservedWheelchairSpaces.map(
+                  (space) => space.spaceNumber
+                )
+              );
+              // Allow customers to edit their own held seats.
+              setSeats(
+                loadedSeats.map((seat) =>
+                  seat.status === "held" &&
+                  reservedSeats.some(
+                    (reserved) => reserved.id === seat.id
+                  )
+                    ? { ...seat, status: "available" }
+                    : seat
+                )
+              );
+
+              setWheelchairSpaces(
+                loadedWheelchairSpaces.map((space) =>
+                  space.status === "held" &&
+                  reservedWheelchairSpaces.some(
+                    (reserved) => reserved.id === space.id
+                  )
+                    ? { ...space, status: "available" }
+                    : space
+                )
+              );
+              const savedStep = sessionStorage.getItem(
+                `booking-step-${showtimeId}`
+              );
+
+              setRestoredReservation(reservation);
+              setHasStartedBooking(true);
+              setCurrentStep(savedStep === "seats" ? 1 : 3);
+            } else {
+              // Remove expired or inactive reservations.
+              sessionStorage.removeItem(storageKey);
+            }
+          } catch (error) {
+            if (cancelled) return;
+
+            if ([401, 403, 404, 410].includes(error.status)) {
+              // Remove reservations that are no longer accessible.
+              sessionStorage.removeItem(storageKey);
+            } else {
+              // Keep the saved reservation if recovery temporarily fails.
+              setSeatsError(
+                error.message || "Could not restore your reservation."
+              );
+            }
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -311,6 +417,7 @@ function SeatSelectionPage() {
       showtimeId={showtimeId}
       onStepChange={setCurrentStep}
       syncKey={syncKey}
+      restoredReservation={restoredReservation}
     />
   </div>
 )}

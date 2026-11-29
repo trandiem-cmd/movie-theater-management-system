@@ -21,6 +21,7 @@ function BookingFlow({
   showtimeId,
   onStepChange,
   syncKey = 0,
+  restoredReservation = null,
 }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -83,6 +84,12 @@ function BookingFlow({
     });
 
     const reservationData = result.data ?? result;
+
+    // Save the reservation ID for recovery after a page refresh.
+    sessionStorage.setItem(
+      `reservation-${showtimeId}`,
+      String(reservationData.reservationId)
+    );
 
     setReservation(reservationData);
 
@@ -147,7 +154,6 @@ function BookingFlow({
     });
 
     const reservationData = result.data ?? result;
-
     setReservation(reservationData);
 
     return reservationData;
@@ -160,6 +166,49 @@ function BookingFlow({
     async function checkAuthentication() {
       setAuthLoading(true);
       setError("");
+
+      // Resume an existing reservation without creating a new one.
+      if (restoredReservation) {
+        setReservation(restoredReservation);
+
+        try {
+          const result = await getCurrentUser();
+          if (cancelled) return;
+
+          const user = result?.data ?? result;
+
+          setCurrentUser(user?.email
+            ? user
+            : { email: restoredReservation.customerEmail });
+
+          setCustomerType(user?.email ? "registered" : "guest");
+
+        } catch (error) {
+          if (cancelled) return;
+
+          if (error.status !== 401) {
+            setError(
+              "Could not verify your session. Please refresh and try again."
+            );
+            goToStep("error", 3);
+            setAuthLoading(false);
+            return;
+          }
+
+          setCurrentUser({
+            email: restoredReservation.customerEmail,
+          });
+          setCustomerType("guest");
+        }
+
+        const savedStep = sessionStorage.getItem(
+          `booking-step-${showtimeId}`
+        );
+
+        goToStep("tickets", savedStep === "seats" ? 1 : 3);
+        setAuthLoading(false);
+        return;
+      }
 
       try {
         const result = await getCurrentUser();
@@ -423,6 +472,10 @@ function BookingFlow({
 
       const bookingData = result.data;
 
+      // Remove the saved reservation after successful booking creation.
+      sessionStorage.removeItem(`reservation-${showtimeId}`);
+      sessionStorage.removeItem(`booking-step-${showtimeId}`);
+
       // Save Booking information.
       setBooking(bookingData);
 
@@ -666,8 +719,15 @@ function BookingFlow({
 
       {error && <p className="error-message">{error}</p>}
 
-      <button type="button" onClick={retryReservation}>
-        Try Again
+      <button
+      type="button"
+      onClick={
+        currentStep === "error"
+          ? () => window.location.reload()
+          : retryReservation
+     }
+   >
+     Try Again
       </button>
     </div>
   );

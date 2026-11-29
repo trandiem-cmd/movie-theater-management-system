@@ -19,7 +19,7 @@ router.post("/registered", requireAuth, createReservation);
 router.put("/:id", updateReservation);
 
 // Retrieve reservation details
-router.get("/:id", requireAuth, getReservation);
+router.get("/:id", getReservation);
 
 // Cancel a reservation
 router.delete("/:id", requireAuth, cancelReservation);

@@ -90,12 +90,13 @@ export const getCurrentUser = async () => {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Not authenticated");
+    const error = new Error(data.message || "Not authenticated");
+    error.status = response.status;
+    throw error;
   }
 
   return data.user;
 };
-
 export const logout = async () => {
   const response = await fetch(`${BASE_URL}/auth/logout`, {
     method: "POST",
@@ -572,8 +573,17 @@ export const getReservation = async (reservationId) => {
       credentials: "include",
     }
   );
+  const data = await response.json();
 
-  return handleResponse(response, "Failed to load reservation");
+  if (!response.ok) {
+    const error = new Error(
+      data.message || "Failed to load reservation"
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
 };
 
 // Cancel a reservation

@@ -1,4 +1,4 @@
-import pool from "../config/database.js";
+﻿import pool from "../config/database.js";
 import { validateCreateReservation } from "../validators/reservation.validator.js";
 
 const isValidId = (value) =>
@@ -10,6 +10,25 @@ function sendError(res, status, message) {
     success: false,
     message,
   });
+}
+
+// Check reservation ownership for registered customers and guests.
+function ownsReservation(req, reservation) {
+  const sessionUserId = req.session?.user?.user_id;
+
+  if (reservation.user_id != null) {
+    return (
+      sessionUserId != null &&
+      Number(reservation.user_id) === Number(sessionUserId)
+    );
+  }
+
+  return (
+    sessionUserId == null &&
+    (req.session?.guestReservationIds ?? []).includes(
+      reservation.reservation_id
+    )
+  );
 }
 
 // POST /api/reservations
@@ -292,6 +311,14 @@ export async function createReservation(req, res) {
 
     await client.query("COMMIT");
 
+    // Associate guest reservations with the current session.
+    if (userId == null) {
+      req.session.guestReservationIds = [
+        ...(req.session.guestReservationIds ?? []),
+        reservation.reservation_id,
+      ];
+    }
+
     return res.status(201).json({
       success: true,
       message: "Seats reserved successfully",
@@ -427,17 +454,13 @@ export async function updateReservation(req, res) {
       await client.query("ROLLBACK");
       return sendError(res, 404, "Reservation not found");
     }
-
     const reservation = reservationResult.rows[0];
-    const sessionUserId = req.session?.user?.user_id ?? null;
 
-    // Only the original customer can update this reservation.
+   // Only the original customer can update this reservation.
     if (
+      !ownsReservation(req, reservation) ||
       reservation.customer_email !== customerEmail.trim().toLowerCase() ||
-      Number(reservation.showtime_id) !== Number(showtimeId) ||
-      (reservation.user_id == null
-        ? sessionUserId != null
-        : Number(reservation.user_id) !== Number(sessionUserId))
+      Number(reservation.showtime_id) !== Number(showtimeId)
     ) {
       await client.query("ROLLBACK");
       return sendError(res, 403, "You cannot update this reservation");
@@ -637,18 +660,11 @@ export async function getReservation(req, res) {
     return sendError(res, 400, "Invalid reservation ID");
   }
 
-  // Check authentication
-  const user = req.session?.user;
-
-  if (!user) {
-    return sendError(res, 401, "Authentication required");
-  }
-
   try {
     // Retrieve reservation from the database
     const reservationResult = await pool.query(
       `SELECT reservation_id, user_id, showtime_id,
-              status, created_at, expires_at
+              customer_email, status, created_at, expires_at
        FROM reservations
        WHERE reservation_id = $1`,
       [reservationId]
@@ -661,7 +677,7 @@ export async function getReservation(req, res) {
     const reservation = reservationResult.rows[0];
 
     // Check reservation ownership
-    if (reservation.user_id !== user.user_id) {
+    if (!ownsReservation(req, reservation)) {
       return sendError(res, 403, "Access denied");
     }
 
@@ -675,27 +691,34 @@ export async function getReservation(req, res) {
       currentStatus = "expired";
     }
 
-    // Retrieve seats associated with the reservation
+    // Retrieve seats and wheelchair spaces associated with the reservation.
     const seatsResult = await pool.query(
-      `SELECT seat_id
+      `SELECT seat_id, wheelchair_space_id
        FROM showtime_seat_allocations
        WHERE reservation_id = $1
-         AND seat_id IS NOT NULL
-       ORDER BY seat_id`,
+       ORDER BY seat_id, wheelchair_space_id`,
       [reservationId]
     );
 
-    const seatIds = seatsResult.rows.map(
-      (seat) => seat.seat_id
-    );
+    const seatIds = seatsResult.rows
+      .filter((seat) => seat.seat_id != null)
+      .map((seat) => seat.seat_id);
+
+    const wheelchairSpaceIds = seatsResult.rows
+      .filter((seat) => seat.wheelchair_space_id != null)
+      .map((seat) => seat.wheelchair_space_id);
 
     // Return reservation details
     return res.status(200).json({
       success: true,
       data: {
         id: reservation.reservation_id,
+        reservationId: reservation.reservation_id,
         showtimeId: reservation.showtime_id,
+        customerEmail: reservation.customer_email,
         seatIds,
+        wheelchairSpaceIds,
+        reservedSeatCount: seatIds.length + wheelchairSpaceIds.length,
         status: currentStatus,
         createdAt: reservation.created_at,
         expiresAt: reservation.expires_at,
