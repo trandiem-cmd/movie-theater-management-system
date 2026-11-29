@@ -216,7 +216,7 @@ const seconds = remainingSeconds % 60;
           disabled={!canContinue}
           onClick={handleContinue}
         >
-          Continue to riview
+          Continue to review
         </button>
       </aside>
     </section>

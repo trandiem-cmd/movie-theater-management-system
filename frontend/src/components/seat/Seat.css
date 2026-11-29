@@ -78,7 +78,7 @@
   cursor: not-allowed;
 }
 
-.seat--wheelchair {
+.seat--wheelchair.seat--available {
   background: linear-gradient(
     #4da0ff,
     #1759d1

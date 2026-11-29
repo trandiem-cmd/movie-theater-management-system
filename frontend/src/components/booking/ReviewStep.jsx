@@ -49,7 +49,7 @@ function ReviewStep({
         <h3>Selected seats</h3>
 
         <p>
-          <strong>Seats numbers:</strong>{" "}
+          <strong>Seat numbers:</strong>{" "}
           {selectedSeats.length > 0
             ? selectedSeats.join(", ")
             : "None"}
