@@ -19,6 +19,7 @@ import reservationRoutes from "./routes/reservation.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import { cleanupExpiredReservations } from "./scripts/reservationCleanup.js";
 import paymentVerificationRoutes from "./routes/payment.routes.js";
 
 dotenv.config();
@@ -135,7 +136,30 @@ app.use("/api/pricing", pricingRoutes);
 // Booking
 app.use("/api/bookings", bookingRoutes);
 
+// Automatic expired reservation cleanup
+let cleanupRunning = false;
+
+async function runReservationCleanup() {
+  if (cleanupRunning) return;
+
+  cleanupRunning = true;
+
+  try {
+    await cleanupExpiredReservations();
+  } catch (error) {
+    console.error("Reservation cleanup failed:", error);
+  } finally {
+    cleanupRunning = false;
+  }
+}
+
 // Start server - keep this last
 app.listen(PORT, () => {
   console.log(`RIO Cinema API listening at http://localhost:${PORT}`);
+
+  // Clean up expired reservations on startup.
+  runReservationCleanup();
+
+  // Repeat cleanup every 60 seconds.
+  setInterval(runReservationCleanup, 60 * 1000);
 });
