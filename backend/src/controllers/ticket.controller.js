@@ -27,13 +27,9 @@ export async function getMyTickets(req, res) {
         s.start_time,
         s.end_time,
         r.name AS room_name,
-        CASE
-          WHEN a.seat_id IS NOT NULL THEN
-            CONCAT(se.row_number, se.seat_number)
-          WHEN a.wheelchair_space_id IS NOT NULL THEN
-            CONCAT('Wheelchair ', ws.space_number)
-          ELSE 'Seat unavailable'
-        END AS seat_label,
+        se.row_number AS seat_row,
+        se.seat_number AS seat_number,
+        ws.space_number AS wheelchair_space_number,
         b.booking_id,
         b.booking_code,
         b.status AS booking_status,
@@ -98,13 +94,9 @@ export async function getTicketHistory(req, res) {
         s.start_time,
         s.end_time,
         r.name AS room_name,
-        CASE
-          WHEN a.seat_id IS NOT NULL THEN
-            CONCAT(se.row_number, se.seat_number)
-          WHEN a.wheelchair_space_id IS NOT NULL THEN
-            CONCAT('Wheelchair ', ws.space_number)
-          ELSE 'Seat unavailable'
-        END AS seat_label,
+        se.row_number AS seat_row,
+        se.seat_number AS seat_number,
+        ws.space_number AS wheelchair_space_number,
         b.booking_id,
         b.booking_code,
         b.status AS booking_status,
