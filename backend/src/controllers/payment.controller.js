@@ -1,6 +1,8 @@
 
 import pool from "../config/database.js";
 import stripe from "../config/stripe.js";
+import { randomBytes } from "node:crypto";
+import { sendBookingTicketsEmail } from "./ticketEmail.controller.js";
 
 function sendError(res, status, message) {
   return res.status(status).json({
@@ -36,6 +38,58 @@ async function releaseBookingResources(client, bookingId) {
        AND status = 'claimed'`,
     [bookingId]
   );
+}
+
+// Issue one e-ticket for each booked seat allocation.
+async function issueTickets(client, bookingId) {
+  // Lock all allocations belonging to this Booking.
+  const allocationResult = await client.query(
+    `SELECT
+        allocation_id,
+        booking_id,
+        status
+     FROM showtime_seat_allocations
+     WHERE booking_id = $1
+       AND status = 'booked'
+     ORDER BY allocation_id
+     FOR UPDATE`,
+    [bookingId]
+  );
+
+  const allocations = allocationResult.rows;
+
+  if (allocations.length === 0) {
+    throw new Error("NO_BOOKED_ALLOCATIONS_FOR_TICKETS");
+  }
+
+  const issuedTickets = [];
+
+  for (const allocation of allocations) {
+    const ticketCode =
+      `RIO-${randomBytes(16).toString("hex").toUpperCase()}`;
+
+    const result = await client.query(
+      `INSERT INTO tickets (
+          booking_id,
+          allocation_id,
+          ticket_code
+       )
+       VALUES ($1, $2, $3)
+       ON CONFLICT (allocation_id) DO NOTHING
+       RETURNING ticket_id, ticket_code`,
+      [
+        allocation.booking_id,
+        allocation.allocation_id,
+        ticketCode,
+      ]
+    );
+
+    if (result.rows.length > 0) {
+      issuedTickets.push(result.rows[0]);
+    }
+  }
+
+  return issuedTickets;
 }
 
 // Create Stripe Checkout Session internally after Booking creation.
@@ -472,6 +526,18 @@ export async function handleStripeWebhook(req, res) {
            AND status = 'claimed'`,
         [payment.booking_id]
       );
+      // Issue e-tickets after successful payment.
+      const issuedTickets = await issueTickets(
+        client,
+        payment.booking_id
+      );
+
+      console.log(
+        "E-tickets issued:",
+        issuedTickets.length,
+        "for Booking:",
+        payment.booking_id
+      );
 
       await client.query("COMMIT");
 
@@ -479,6 +545,24 @@ export async function handleStripeWebhook(req, res) {
         "Booking payment confirmed:",
         payment.booking_id
       );
+      // Send e-tickets after the payment transaction is committed.
+      // Email failure must not cause Stripe to retry payment processing.
+      try {
+        const emailResult = await sendBookingTicketsEmail(
+          payment.booking_id
+        );
+
+        console.log(
+          "Ticket email result:",
+          emailResult
+        );
+      } catch (emailError) {
+        console.error(
+          "Booking confirmed, but ticket email failed:",
+          payment.booking_id,
+          emailError
+        );
+      }
 
       return res.json({
         received: true,
