@@ -403,7 +403,37 @@ export const getAdminShowtimes = async () => {
   return handleResponse(response, "Failed to load showtimes");
 };
 
+// Admin Reports
 
+// Get revenue report
+export const getAdminRevenueReport = async () => {
+  const response = await fetch(`${BASE_URL}/admin/reports/revenue`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load revenue report");
+};
+
+// Get booking report
+export const getAdminBookingReport = async () => {
+  const response = await fetch(`${BASE_URL}/admin/reports/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load booking report");
+};
+
+// Get occupancy report
+export const getAdminOccupancyReport = async () => {
+  const response = await fetch(`${BASE_URL}/admin/reports/occupancy`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load occupancy report");
+};
 
 // Movies
 // Theaters
@@ -622,4 +652,96 @@ export const createBooking = async ({
   });
 
   return handleResponse(response, "Failed to create booking");
+};
+// Admin Bookings
+
+// Get all admin bookings
+export const getAdminBookings = async () => {
+  const response = await fetch(`${BASE_URL}/admin/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load bookings");
+};
+
+// =====================================
+// ADMIN PRICING POLICY MANAGEMENT
+// =====================================
+
+// Get all pricing policies
+export const getPricingPolicies = async () => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load pricing policies");
+};
+
+// Create pricing policy
+export const createPricingPolicy = async (policyData) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(policyData),
+    }
+  );
+
+  return handleResponse(response, "Failed to create pricing policy");
+};
+
+// Update pricing policy
+export const updatePricingPolicy = async (policyId, policyData) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}`,
+    {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(policyData),
+    }
+  );
+
+  return handleResponse(response, "Failed to update pricing policy");
+};
+
+// Activate or deactivate pricing policy
+export const updatePricingPolicyStatus = async (policyId, isActive) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}/status`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    }
+  );
+
+  return handleResponse(response, "Failed to update pricing policy status");
+};
+
+// Delete pricing policy
+export const deletePricingPolicy = async (policyId) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to delete pricing policy");
 };

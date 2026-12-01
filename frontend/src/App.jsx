@@ -9,6 +9,10 @@ import MovieManagementPage from "./pages/admin/MovieManagementPage";
 import ShowtimeManagementPage from "./pages/admin/ShowtimeManagementPage";
 import AddShowtimePage from "./pages/admin/AddShowtimePage";
 import TheaterManagementPage from "./pages/admin/TheaterManagementPage";
+import DashboardPage from "./pages/admin/DashboardPage";
+import ReportsPage from "./pages/admin/ReportsPage";
+import BookingManagementPage from "./pages/admin/BookingManagementPage";
+import PricingPolicyManagementPage from "./pages/admin/PricingPolicyManagementPage";
 
 import HomePage from "./pages/customer/HomePage";
 import MovieListPage from "./pages/customer/MovieListPage";
@@ -76,12 +80,34 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
-                      {/* Admin pages */}
-            <Route
-              path="/admin/movies"
-              element={<MovieManagementPage />}
-            />
+            {/* Admin pages */}
+            <Route element={<ProtectedRoute allowedRole="admin" />}>
+              <Route
+                path="/admin/dashboard"
+                element={<DashboardPage />}
+              />
 
+              <Route
+                path="/admin/movies"
+                element={<MovieManagementPage />}
+              />
+              <Route
+                path="/admin/reports"
+                element={<ReportsPage />}
+              />
+              <Route
+                path="/admin/bookings"
+                element={<BookingManagementPage />}
+              />
+              <Route
+                path="/admin/pricing-policies"
+                element={<PricingPolicyManagementPage />}
+              />
+              <Route
+                path="/admin/theaters"
+                element={<TheaterManagementPage />}
+              />
+            </Route>
             {/* Customer Seat Selection */}
             <Route
               path="/showtimes/:id/seats"

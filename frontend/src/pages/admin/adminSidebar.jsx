@@ -8,6 +8,7 @@ import {
   ChartColumn,
   Users,
   LogOut,
+  Tags,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -48,7 +49,10 @@ function AdminSidebar({ onLogout }) {
           <Ticket />
           Bookings
         </NavLink>
-
+        <NavLink to="/admin/pricing-policies">
+          <Tags />
+          Pricing Policies
+        </NavLink>
         <NavLink to="/admin/reports">
           <ChartColumn />
           Reports

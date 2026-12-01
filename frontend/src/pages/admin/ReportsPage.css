@@ -1,0 +1,139 @@
+.admin-reports-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #000;
+}
+
+.admin-reports-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+}
+
+.reports-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.reports-heading h1 {
+  margin: 0 0 8px;
+  color: #d6ad35;
+  font-size: 25px;
+  font-weight: normal;
+}
+
+.reports-heading p {
+  margin: 0;
+  color: #666;
+}
+
+.reports-heading button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  background: #080808;
+  border: 1px solid #b58b00;
+  color: #d6a32c;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.reports-heading button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reports-error {
+  padding: 12px;
+  color: #a00000;
+  background: #000;
+  border-radius: 6px;
+}
+
+.reports-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.report-summary-card,
+.report-panel {
+  min-height: 95px;
+  padding: 18px;
+  border: 1px solid #725817;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #17130a, #080808);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.report-summary-card h3 {
+  margin: 0 0 12px;
+  color: #a98200;
+  font-size: 15px;
+}
+
+.report-summary-card p {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.report-panel {
+  margin-bottom: 24px;
+}
+
+.report-panel h2 {
+  margin: 0 0 18px;
+  font-size: 20px;
+}
+
+.report-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.report-table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.report-table-wrapper th,
+.report-table-wrapper td {
+  padding: 12px;
+  border-bottom: 1px solid #a98200;
+  white-space: nowrap;
+}
+
+.report-table-wrapper th {
+  background: #a98200;
+}
+
+@media (max-width: 900px) {
+  .reports-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-reports-layout {
+    flex-direction: column;
+  }
+
+  .admin-reports-content {
+    padding: 20px;
+  }
+
+  .reports-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
