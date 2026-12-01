@@ -101,7 +101,7 @@ function GuestBookingForm({ onContinue }) {
       </form>
 
       <div className="booking-register">
-        <span>New to RIO ?</span>
+        <span>New to RIO ? </span>
         <Link to="/register">Create an account</Link>
       </div>
 

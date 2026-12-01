@@ -4,7 +4,7 @@
   min-height: 352px;
   box-sizing: border-box;
   margin: 32px auto;
-  padding: 31px 39px 0;
+  padding: 31px 39px 31px;
 
   background: #000000;
   border: 1px solid #a87908;
@@ -88,7 +88,7 @@
   justify-content: space-between;
   align-items: center;
 
-  margin: 23px 19px 0 68px;
+  margin: 23px 40px;
 
   color: #ffffff;
   font-size: 16px;

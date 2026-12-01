@@ -11,6 +11,7 @@ import {
 import TicketSelection from "../../pages/customer/TicketSelection";
 import GuestBookingForm from "./GuestBookingForm";
 import ReviewStep from "./ReviewStep";
+import "./BookingFlow.css"
 
 function BookingFlow({
   selectedSeats = [],

@@ -1,0 +1,9 @@
+.booking-flow {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin-bottom: 26px;
+  overflow: hidden;
+  background: #101010;
+  color: #f5f1e8;
+}

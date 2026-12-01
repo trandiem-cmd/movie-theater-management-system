@@ -14,12 +14,12 @@ import HomePage from "./pages/customer/HomePage";
 import MovieListPage from "./pages/customer/MovieListPage";
 import MovieDetailPage from "./pages/customer/MovieDetailPage";
 
-
 import SeatSelectionPage from "./pages/customer/SeatSelectionPage";
 import SeatManagementPage from "./pages/admin/SeatManagementPage";
 
 import PaymentSuccessPage from "./pages/customer/PaymentSuccessPage";
 import PaymentCancelPage from "./pages/customer/PaymentCancelPage";
+import MyTicketsPage from "./pages/customer/MyTicketsPage";
 
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -74,9 +74,10 @@ function App() {
           {/* Protected customer pages */}
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/my-tickets" element={<MyTicketsPage />} />
           </Route>
 
-                      {/* Admin pages */}
+          {/* Admin pages */}
             <Route
               path="/admin/movies"
               element={<MovieManagementPage />}

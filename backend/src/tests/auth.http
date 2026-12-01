@@ -54,8 +54,8 @@ POST http://localhost:3001/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "testuser2@example.com",
-  "password": "Test123456"
+  "email": "emma.trandiem@gmail.com",
+  "password": "12345678"
 }
 
 ### Test login - Missing password
@@ -332,3 +332,10 @@ DELETE http://localhost:3001/api/admin/rooms/2
 
 ### Delete room - nonexistent ID
 DELETE http://localhost:3001/api/admin/rooms/999999
+
+### My tickets
+GET http://localhost:3001/api/tickets/my-tickets
+### Ticket History
+GET http://localhost:3001/api/tickets/history
+### Loyalty Progress
+GET http://localhost:3001/api/tickets/loyalty
