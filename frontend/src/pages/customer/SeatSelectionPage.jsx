@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { getShowtimeSeats } from "../../api";
+import {
+  getShowtimeSeats,
+  getReservation,
+  cancelReservation,
+} from "../../api";
 
 import SeatMap from "../../components/seat/SeatMap";
 import SeatLegend from "../../components/seat/SeatLegend";
 import MovieInfoCard from "../../components/movie/MovieInfoCard";
 import BookingProgress from "../../components/booking/BookingProgress";
+import ReservationSummary from "../../components/booking/ReservationSummary";
 
 import "./SeatSelectionPage.css";
+import BookingFlow from "../../components/booking/BookingFlow";
 
 function SeatSelectionPage() {
   const { id: showtimeId } = useParams();
@@ -30,6 +36,24 @@ function SeatSelectionPage() {
   const [selectedWheelchairSpaces, setSelectedWheelchairSpaces] = useState([]);
   const [seatLimitError, setSeatLimitError] = useState("");
   const [currentStep, setCurrentStep] = useState(1);
+  const [hasStartedBooking, setHasStartedBooking] = useState(false);
+  const [syncKey, setSyncKey] = useState(0);
+  const [restoredReservation, setRestoredReservation] = useState(null);
+  const [activeReservation, setActiveReservation] = useState(null);
+  const [cancellingReservation, setCancellingReservation] = useState(false);
+  const [reservationError, setReservationError] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [seatRefreshKey, setSeatRefreshKey] = useState(0);
+
+  // Remember whether the customer is on the seat selection page.
+  useEffect(() => {
+    if (!seatsLoading) {
+      sessionStorage.setItem(
+        `booking-step-${showtimeId}`,
+        currentStep === 1 ? "seats" : "tickets"
+      );
+    }
+  }, [currentStep, showtimeId, seatsLoading]);
 
   const formattedShowtime = showtime
     ? {
@@ -110,25 +134,120 @@ function SeatSelectionPage() {
       try {
         const result = await getShowtimeSeats(showtimeId);
         const data = result.data ?? result;
+        const loadedSeats = data.seats.map((seat) => ({
+          id: seat.seatId,
+          row: seat.rowNumber,
+          number: seat.seatNumber,
+          displayOrder: seat.displayOrder,
+          status: seat.status,
+        }));
 
-        if (!cancelled) {
-          setSeats(
-            data.seats.map((seat) => ({
-              id: seat.seatId,
-              row: seat.rowNumber,
-              number: seat.seatNumber,
-              displayOrder: seat.displayOrder,
-              status: seat.status,
-            }))
-          );
+        const loadedWheelchairSpaces = data.wheelchairSpaces.map(
+          (space) => ({
+            id: space.wheelchairSpaceId,
+            spaceNumber: space.spaceNumber,
+            status: space.status,
+          })
+        );
 
-          setWheelchairSpaces(
-            data.wheelchairSpaces.map((space) => ({
-              id: space.wheelchairSpaceId,
-              spaceNumber: space.spaceNumber,
-              status: space.status,
-            }))
-          );
+        if (cancelled) return;
+
+        setSeats(loadedSeats);
+        setWheelchairSpaces(loadedWheelchairSpaces);
+
+        // Check for an existing reservation after a page refresh.
+        const storageKey = `reservation-${showtimeId}`;
+        const savedReservationId = sessionStorage.getItem(storageKey);
+
+        if (savedReservationId) {
+          try {
+            const result = await getReservation(savedReservationId);
+            const reservation = result.data ?? result;
+
+            if (cancelled) return;
+
+            // Restore only active reservations for this showtime.
+            if (
+              reservation.status === "active" &&
+              Number(reservation.showtimeId) === Number(showtimeId) &&
+              new Date(reservation.expiresAt) > new Date()
+            ) {
+              const reservedSeats = loadedSeats.filter((seat) =>
+                reservation.seatIds.some(
+                  (id) => Number(id) === Number(seat.id)
+                )
+              );
+
+              const reservedWheelchairSpaces =
+                loadedWheelchairSpaces.filter((space) =>
+                  reservation.wheelchairSpaceIds.some(
+                    (id) => Number(id) === Number(space.id)
+                  )
+                );
+
+              if (
+                reservedSeats.length !== reservation.seatIds.length ||
+                reservedWheelchairSpaces.length !==
+                  reservation.wheelchairSpaceIds.length
+              ) {
+                throw new Error("Could not restore all reserved seats.");
+              }
+
+              setSelectedSeats(
+                reservedSeats.map((seat) => seat.number)
+              );
+
+              setSelectedWheelchairSpaces(
+                reservedWheelchairSpaces.map(
+                  (space) => space.spaceNumber
+                )
+              );
+              // Allow customers to edit their own held seats.
+              setSeats(
+                loadedSeats.map((seat) =>
+                  seat.status === "held" &&
+                  reservedSeats.some(
+                    (reserved) => reserved.id === seat.id
+                  )
+                    ? { ...seat, status: "available" }
+                    : seat
+                )
+              );
+
+              setWheelchairSpaces(
+                loadedWheelchairSpaces.map((space) =>
+                  space.status === "held" &&
+                  reservedWheelchairSpaces.some(
+                    (reserved) => reserved.id === space.id
+                  )
+                    ? { ...space, status: "available" }
+                    : space
+                )
+              );
+              const savedStep = sessionStorage.getItem(
+                `booking-step-${showtimeId}`
+              );
+
+              setRestoredReservation(reservation);
+              setHasStartedBooking(true);
+              setCurrentStep(savedStep === "seats" ? 1 : 3);
+            } else {
+              // Remove expired or inactive reservations.
+              sessionStorage.removeItem(storageKey);
+            }
+          } catch (error) {
+            if (cancelled) return;
+
+            if ([401, 403, 404, 410].includes(error.status)) {
+              // Remove reservations that are no longer accessible.
+              sessionStorage.removeItem(storageKey);
+            } else {
+              // Keep the saved reservation if recovery temporarily fails.
+              setSeatsError(
+                error.message || "Could not restore your reservation."
+              );
+            }
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -151,7 +270,7 @@ function SeatSelectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [showtimeId]);
+  }, [showtimeId, seatRefreshKey]);
 
   const totalSelected =
     selectedSeats.length + selectedWheelchairSpaces.length;
@@ -197,33 +316,52 @@ function SeatSelectionPage() {
     ]);
   }
 
-  // Group selected seats using actual database rows
-  function formatSelectedSeats() {
-    const grouped = selectedSeats.reduce((groups, seatNumber) => {
-      const seat = seats.find((item) => item.number === seatNumber);
-
-      if (!seat) return groups;
-
-      if (!groups[seat.row]) {
-        groups[seat.row] = [];
-      }
-
-      groups[seat.row].push(seat.number);
-      return groups;
-    }, {});
-
-    return Object.entries(grouped)
-      .sort(([a], [b]) => Number(a) - Number(b))
-      .map(([row, numbers]) => {
-        numbers.sort((a, b) => a - b);
-
-        return `Row ${row}, ${
-          numbers.length === 1 ? "Seat" : "Seats"
-        } ${numbers.join(", ")}`;
-      })
-      .join(" | ");
+  // Cancel the active reservation and refresh seat availability.
+async function handleCancelReservation() {
+  if (
+    !activeReservation?.reservationId ||
+    cancellingReservation ||
+    bookingBusy
+  ) {
+    return;
   }
 
+  setCancellingReservation(true);
+  setReservationError("");
+
+  try {
+    await cancelReservation(activeReservation.reservationId);
+
+    sessionStorage.removeItem(`reservation-${showtimeId}`);
+    sessionStorage.removeItem(`booking-step-${showtimeId}`);
+
+    setActiveReservation(null);
+    setRestoredReservation(null);
+    setHasStartedBooking(false);
+    setSelectedSeats([]);
+    setSelectedWheelchairSpaces([]);
+    setSeatLimitError("");
+    setCurrentStep(1);
+    setSyncKey(0);
+
+    setSeatRefreshKey((previous) => previous + 1);
+  } catch (error) {
+    setReservationError(
+      error.message || "Failed to cancel your reservation."
+    );
+  } finally {
+    setCancellingReservation(false);
+  }
+}
+
+  function handleContinueToBooking() {
+    if (hasStartedBooking) {
+      setSyncKey((previous) => previous + 1);
+    }
+
+    setHasStartedBooking(true);
+    setCurrentStep(2);
+  }
   return (
     <div className="seat-selection-page">
       {currentStep === 1 ? (
@@ -262,7 +400,7 @@ function SeatSelectionPage() {
         }}
       />
 
-      {currentStep === 1 ? (
+      {currentStep === 1 && (
         <>
           <h1>Select Your Seats</h1>
           <p>Choose your preferred seats for this showtime.</p>
@@ -294,63 +432,49 @@ function SeatSelectionPage() {
               <SeatLegend isCustomer />
               </div>
             </section>
-
-            <aside className="seat-details-section">
-              <h2>Your Selection</h2>
-
-              {totalSelected === 0 ? (
-                <p>No seats selected yet.</p>
-              ) : (
-                <p>
-                  Seats Selected:{" "}
-                  <span style={{ color: "#D4AF37" }}>
-                    {[
-                      selectedSeats.length > 0
-                        ? formatSelectedSeats()
-                        : "",
-                      selectedWheelchairSpaces.length > 0
-                        ? selectedWheelchairSpaces
-                            .map(
-                              (number) => `Wheelchair Space ${number}`
-                            )
-                            .join(", ")
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" | ")}
-                  </span>
-                </p>
-              )}
-
-              {seatLimitError && (
-                <p className="seat-limit-error" role="alert">
-                  {seatLimitError}
-                </p>
-              )}
-
-              <button
-                type="button"
-                disabled={
-                  totalSelected === 0 ||
-                  seatsLoading ||
-                  Boolean(seatsError)
-                }
-                onClick={() => setCurrentStep(2)}
-              >
-                Continue to Booking
-              </button>
-            </aside>
+            <ReservationSummary
+              selectedSeats={selectedSeats}
+              selectedWheelchairSpaces={selectedWheelchairSpaces}
+              seats={seats}
+              seatLimitError={seatLimitError}
+              seatsLoading={seatsLoading}
+              seatsError={seatsError}
+              reservation={activeReservation}
+              reservationError={reservationError}
+              onCancelReservation={handleCancelReservation}
+              cancellingReservation={cancellingReservation}
+              bookingBusy={bookingBusy}
+              onClearSelection={() => {
+                setSelectedSeats([]);
+                setSelectedWheelchairSpaces([]);
+                setSeatLimitError("");
+              }}
+              onContinue={handleContinueToBooking}
+            />
           </div>
         </>
-      ) : (
-        <section className="booking-next-step">
-          <h2>Sign in / Continue as Guest</h2>
-          <div className="booking-placeholder">
-            Sign-in and guest booking options will be available
-            when connected to the booking system.
-          </div>
-        </section>
       )}
+      {hasStartedBooking && (
+  <div
+    style={{
+      display: currentStep === 1 ? "none" : "block",
+    }}
+  >
+    <BookingFlow
+      selectedSeats={selectedSeats}
+      selectedWheelchairSpaces={selectedWheelchairSpaces}
+      seats={seats}
+      wheelchairSpaces={wheelchairSpaces}
+      showtime={formattedShowtime}
+      showtimeId={showtimeId}
+      onStepChange={setCurrentStep}
+      syncKey={syncKey}
+      restoredReservation={restoredReservation}
+      onReservationChange={setActiveReservation}
+      onBusyChange={setBookingBusy}
+    />
+  </div>
+)}
     </div>
   );
 }
