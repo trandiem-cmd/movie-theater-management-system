@@ -1,77 +1,124 @@
-import { useState } from "react";
-import { CreditCard, Search, Eye, X, Check } from "lucide-react";
+
+import { useEffect, useState } from "react";
+import {
+  CreditCard,
+  Search,
+  Eye,
+  X,
+  Check,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import {
+  getCounterPayments,
+  confirmCounterPayment,
+} from "../../api";
+import { formatDate } from "../../utils/date";
 import "./StaffCounterPaymentsPage.css";
 
-// Temporary data for frontend development
-const samplePayments = [
-  {
-    id: 1,
-    reference: "RIO-10045",
-    customer: "Emma Wilson",
-    movie: "Avengers: Doomsday",
-    theater: "Cinema RIO Oulu",
-    room: "Auditorium 1",
-    date: "2026-12-01",
-    showtime: "18:00",
-    seats: "Row 3, Seats 5, 6",
-    tickets: "2 × Regular",
-    amount: 24,
-    status: "pending",
-  },
-  {
-    id: 2,
-    reference: "RIO-10046",
-    customer: "Daniel Smith",
-    movie: "Avatar: Fire and Ash",
-    theater: "Cinema RIO Tampere",
-    room: "Auditorium 2",
-    date: "2026-12-01",
-    showtime: "20:30",
-    seats: "Row 5, Seats 7, 8",
-    tickets: "2 × Regular",
-    amount: 24,
-    status: "pending",
-  },
-  {
-    id: 3,
-    reference: "RIO-10042",
-    customer: "Sarah Johnson",
-    movie: "Wicked",
-    theater: "Cinema RIO Oulu",
-    room: "Auditorium 2",
-    date: "2026-12-02",
-    showtime: "17:00",
-    seats: "Row 2, Seats 3, 4",
-    tickets: "1 × Regular, 1 × Child",
-    amount: 18,
-    status: "paid",
-  },
-  {
-    id: 4,
-    reference: "RIO-10040",
-    customer: "Michael Brown",
-    movie: "Zootopia 2",
-    theater: "Cinema RIO Tampere",
-    room: "Auditorium 1",
-    date: "2026-12-02",
-    showtime: "15:30",
-    seats: "Row 4, Seats 1, 2",
-    tickets: "2 × Regular",
-    amount: 20,
-    status: "paid",
-  },
-];
+const PAGE_SIZE = 10;
+const REFRESH_INTERVAL = 30000;
+
+const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Helsinki",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function getLocalDate(date) {
+  if (!date) return "";
+
+  const parts = dateFormatter.formatToParts(new Date(date));
+
+  const year = parts.find((part) => part.type === "year").value;
+  const month = parts.find((part) => part.type === "month").value;
+  const day = parts.find((part) => part.type === "day").value;
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatAmount(amount) {
+  return `€${Number(amount).toFixed(2)}`;
+}
+
+function formatSeats(seats) {
+  return Array.isArray(seats) && seats.length > 0
+    ? seats.join(", ")
+    : "Seat details unavailable";
+}
 
 function StaffCounterPaymentsPage() {
-  const [payments, setPayments] = useState(samplePayments);
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [selectedId, setSelectedId] = useState(null);
   const [receivedAmount, setReceivedAmount] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Load real counter payments and refresh every 30 seconds.
+  useEffect(() => {
+    if (showConfirmation || confirming) return;
+
+    let cancelled = false;
+    let requestRunning = false;
+
+    async function loadPayments() {
+      if (requestRunning) return;
+
+      requestRunning = true;
+      setRefreshing(true);
+      setRefreshError("");
+
+      try {
+        const response = await getCounterPayments();
+
+        if (!cancelled) {
+          setPayments(response.data);
+          setLoadError("");
+          setLastUpdated(new Date());
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setRefreshError(error.message);
+          setLoadError(error.message);
+        }
+      } finally {
+        requestRunning = false;
+
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    }
+
+    loadPayments();
+
+    const interval = setInterval(
+      loadPayments,
+      REFRESH_INTERVAL
+    );
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [refreshKey, showConfirmation, confirming]);
 
   const selectedPayment = payments.find(
     (payment) => payment.id === selectedId
@@ -86,30 +133,68 @@ function StaffCounterPaymentsPage() {
   );
 
   const outstandingAmount = pendingPayments.reduce(
-    (total, payment) => total + payment.amount,
+    (total, payment) => total + Number(payment.amount),
     0
   );
 
+  // Filter payments before pagination.
   const filteredPayments = payments.filter((payment) => {
     const searchText = search.trim().toLowerCase();
 
-    const matchesSearch =
-      payment.reference.toLowerCase().includes(searchText) ||
-      payment.customer.toLowerCase().includes(searchText) ||
-      payment.movie.toLowerCase().includes(searchText);
+    const matchesSearch = [
+      payment.reference,
+      payment.customer,
+      payment.customerEmail,
+      payment.movie,
+    ].some((value) =>
+      String(value ?? "").toLowerCase().includes(searchText)
+    );
 
     const matchesStatus =
       statusFilter === "all" ||
       payment.status === statusFilter;
 
     const matchesDate =
-      !dateFilter || payment.date === dateFilter;
+      !dateFilter ||
+      getLocalDate(payment.showtime) === dateFilter;
 
     return matchesSearch && matchesStatus && matchesDate;
   });
 
-  function formatAmount(amount) {
-    return `€${amount.toFixed(2)}`;
+  // Pagination.
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPayments.length / PAGE_SIZE)
+  );
+
+  const activePage = Math.min(currentPage, totalPages);
+  const startIndex = (activePage - 1) * PAGE_SIZE;
+
+  const paginatedPayments = filteredPayments.slice(
+    startIndex,
+    startIndex + PAGE_SIZE
+  );
+
+  useEffect(() => {
+    setCurrentPage((previous) =>
+      Math.min(previous, totalPages)
+    );
+  }, [totalPages]);
+
+  const firstPage = Math.max(
+    1,
+    Math.min(activePage - 2, totalPages - 4)
+  );
+
+  const pageNumbers = Array.from(
+    {
+      length: Math.min(5, totalPages),
+    },
+    (_, index) => firstPage + index
+  );
+
+  function handleRefresh() {
+    setRefreshKey((previous) => previous + 1);
   }
 
   function handleView(payment) {
@@ -121,6 +206,8 @@ function StaffCounterPaymentsPage() {
   }
 
   function handleClose() {
+    if (confirming) return;
+
     setSelectedId(null);
     setReceivedAmount("");
     setError("");
@@ -129,8 +216,24 @@ function StaffCounterPaymentsPage() {
   }
 
   function validatePayment() {
-    if (!selectedPayment || selectedPayment.status !== "pending") {
+    if (
+      !selectedPayment ||
+      selectedPayment.status !== "pending"
+    ) {
       setError("This payment cannot be confirmed.");
+      return false;
+    }
+
+    if (
+      !selectedPayment.expiresAt ||
+      new Date(selectedPayment.expiresAt).getTime() <= Date.now()
+    ) {
+      setError("This booking has expired.");
+      return false;
+    }
+
+    if (refreshError) {
+      setError("Refresh the payment details before confirming.");
       return false;
     }
 
@@ -146,7 +249,7 @@ function StaffCounterPaymentsPage() {
 
     if (
       Math.round(Number(receivedAmount) * 100) !==
-      Math.round(selectedPayment.amount * 100)
+      Math.round(Number(selectedPayment.amount) * 100)
     ) {
       setError(
         "Received amount must match the expected payment amount."
@@ -164,26 +267,62 @@ function StaffCounterPaymentsPage() {
     }
   }
 
-  // Temporary frontend confirmation.
-  // Replace with the payment API during backend integration.
-  function handleConfirmPayment() {
+  // Confirm the payment using the backend API.
+  async function handleConfirmPayment() {
+    if (confirming) return;
+
     if (!validatePayment()) {
       setShowConfirmation(false);
+      handleRefresh();
       return;
     }
 
-    setPayments((previous) =>
-      previous.map((payment) =>
-        payment.id === selectedId
-          ? { ...payment, status: "paid" }
-          : payment
-      )
-    );
-
-    setShowConfirmation(false);
-    setSuccess("Payment successfully confirmed (demo).");
+    setConfirming(true);
     setError("");
+    setSuccess("");
+
+    try {
+      const response = await confirmCounterPayment(
+        selectedPayment.id,
+        Number(receivedAmount)
+      );
+
+      // Update the confirmed payment immediately.
+      setPayments((previous) =>
+        previous.map((payment) =>
+          payment.id === selectedId
+            ? {
+                ...payment,
+                status: "paid",
+                bookingStatus: "confirmed",
+                paymentStatus: "success",
+              }
+            : payment
+        )
+      );
+
+      setShowConfirmation(false);
+      setReceivedAmount("");
+
+      if (response.data.emailSent) {
+        setSuccess(
+          "Payment successfully confirmed. Tickets have been emailed to the customer."
+        );
+      } else {
+        setSuccess(
+          "Payment successfully confirmed. Tickets were issued, but email delivery could not be confirmed."
+        );
+      }
+    } catch (error) {
+      setError(error.message);
+      setShowConfirmation(false);
+    } finally {
+      setConfirming(false);
+      handleRefresh();
+    }
   }
+
+  const controlsDisabled = confirming || showConfirmation;
 
   return (
     <div className="staff-counter-payments">
@@ -202,19 +341,23 @@ function StaffCounterPaymentsPage() {
       <div className="staff-stat-grid">
         <div className="staff-stat-card">
           <h3>Pending Payments</h3>
-          <h2>{pendingPayments.length}</h2>
+          <h2>{lastUpdated ? pendingPayments.length : "—"}</h2>
           <p>Bookings awaiting payment</p>
         </div>
 
         <div className="staff-stat-card">
           <h3>Paid Payments</h3>
-          <h2>{paidPayments.length}</h2>
+          <h2>{lastUpdated ? paidPayments.length : "—"}</h2>
           <p>Successfully paid at the counter</p>
         </div>
 
         <div className="staff-stat-card">
           <h3>Outstanding Amount</h3>
-          <h2>{formatAmount(outstandingAmount)}</h2>
+          <h2>
+            {lastUpdated
+              ? formatAmount(outstandingAmount)
+              : "—"}
+          </h2>
           <p>Total amount to be collected</p>
         </div>
       </div>
@@ -229,27 +372,70 @@ function StaffCounterPaymentsPage() {
             placeholder="Search by booking reference, customer or movie..."
             aria-label="Search counter payments"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
 
         <select
           aria-label="Filter by payment status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setCurrentPage(1);
+          }}
         >
           <option value="all">All Payment Statuses</option>
           <option value="pending">Pending</option>
           <option value="paid">Paid</option>
+          <option value="expired">Expired</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
         </select>
 
         <input
           type="date"
           aria-label="Filter by showtime date"
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
+          onChange={(e) => {
+            setDateFilter(e.target.value);
+            setCurrentPage(1);
+          }}
         />
+
+        <button
+          className="staff-reservation-view"
+          onClick={handleRefresh}
+          disabled={refreshing || controlsDisabled}
+        >
+          <RefreshCw size={16} />
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
       </div>
+
+      {/* Refresh information */}
+      <div className="counter-payment-refresh-info">
+        <span>
+          {controlsDisabled
+            ? "Automatic refresh paused during confirmation"
+            : "Automatically refreshes every 30 seconds"}
+        </span>
+
+        {lastUpdated && (
+          <span>
+            Last updated: {formatDate(lastUpdated)}
+          </span>
+        )}
+      </div>
+
+      {refreshError && lastUpdated && (
+        <p className="counter-payment-error" role="alert">
+          Unable to refresh payments. Displayed information may
+          be outdated. Refresh before confirming a payment.
+        </p>
+      )}
 
       {/* Payments table and details */}
       <div
@@ -272,59 +458,171 @@ function StaffCounterPaymentsPage() {
             </thead>
 
             <tbody>
-              {filteredPayments.map((payment) => (
-                <tr
-                  key={payment.id}
-                  className={
-                    selectedId === payment.id
-                      ? "selected-reservation"
-                      : ""
-                  }
-                >
-                  <td>{payment.reference}</td>
-                  <td>{payment.customer}</td>
-                  <td>{payment.movie}</td>
-
-                  <td>
-                    {payment.date}
-                    <small>{payment.showtime}</small>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="staff-reservation-empty">
+                    Loading counter payments...
                   </td>
+                </tr>
+              ) : loadError && !lastUpdated ? (
+                <tr>
+                  <td colSpan={7} className="staff-reservation-empty">
+                    <p>{loadError}</p>
 
-                  <td>{formatAmount(payment.amount)}</td>
-
-                  <td>
-                    <span
-                      className={`counter-payment-status ${payment.status}`}
-                    >
-                      {payment.status}
-                    </span>
-                  </td>
-
-                  <td>
                     <button
                       className="staff-reservation-view"
-                      onClick={() => handleView(payment)}
+                      onClick={handleRefresh}
+                      disabled={refreshing}
                     >
-                      <Eye size={16} />
-                      View
+                      Try Again
                     </button>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                <>
+                  {paginatedPayments.map((payment) => (
+                    <tr
+                      key={payment.paymentId}
+                      className={
+                        selectedId === payment.id
+                          ? "selected-reservation"
+                          : ""
+                      }
+                    >
+                      <td>{payment.reference}</td>
+                      <td>{payment.customer}</td>
+                      <td>{payment.movie}</td>
+                      <td>{formatDate(payment.showtime)}</td>
+                      <td>{formatAmount(payment.amount)}</td>
 
-              {filteredPayments.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="staff-reservation-empty">
-                    No counter payments found.
-                  </td>
-                </tr>
+                      <td>
+                        <span
+                          className={`counter-payment-status ${payment.status}`}
+                        >
+                          {payment.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <button
+                          className="staff-reservation-view"
+                          onClick={() => handleView(payment)}
+                          disabled={controlsDisabled}
+                        >
+                          <Eye size={16} />
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {filteredPayments.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="staff-reservation-empty"
+                      >
+                        No counter payments found.
+                      </td>
+                    </tr>
+                  )}
+                </>
               )}
             </tbody>
           </table>
 
-          <div className="counter-payment-table-footer">
-            Showing {filteredPayments.length} of {payments.length} results
-          </div>
+          {/* Pagination */}
+          {!loading && lastUpdated && (
+            <div className="counter-payment-table-footer">
+              <span>
+                Showing{" "}
+                {filteredPayments.length === 0
+                  ? 0
+                  : startIndex + 1}
+                –
+                {Math.min(
+                  startIndex + PAGE_SIZE,
+                  filteredPayments.length
+                )}{" "}
+                of {filteredPayments.length} results
+              </span>
+
+              {totalPages > 1 && (
+                <div className="counter-payment-pagination">
+                  <button
+                    aria-label="Previous page"
+                    disabled={
+                      activePage === 1 || controlsDisabled
+                    }
+                    onClick={() =>
+                      setCurrentPage(activePage - 1)
+                    }
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+
+                  {firstPage > 1 && (
+                    <>
+                      <button
+                        disabled={controlsDisabled}
+                        onClick={() => setCurrentPage(1)}
+                      >
+                        1
+                      </button>
+
+                      {firstPage > 2 && <span>...</span>}
+                    </>
+                  )}
+
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      className={
+                        activePage === page ? "active" : ""
+                      }
+                      aria-current={
+                        activePage === page ? "page" : undefined
+                      }
+                      disabled={controlsDisabled}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  {pageNumbers[pageNumbers.length - 1] <
+                    totalPages && (
+                    <>
+                      {pageNumbers[pageNumbers.length - 1] <
+                        totalPages - 1 && <span>...</span>}
+
+                      <button
+                        disabled={controlsDisabled}
+                        onClick={() =>
+                          setCurrentPage(totalPages)
+                        }
+                      >
+                        {totalPages}
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    aria-label="Next page"
+                    disabled={
+                      activePage === totalPages ||
+                      controlsDisabled
+                    }
+                    onClick={() =>
+                      setCurrentPage(activePage + 1)
+                    }
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Booking and payment details */}
@@ -336,6 +634,7 @@ function StaffCounterPaymentsPage() {
               <button
                 aria-label="Close payment details"
                 onClick={handleClose}
+                disabled={controlsDisabled}
               >
                 <X size={20} />
               </button>
@@ -349,6 +648,11 @@ function StaffCounterPaymentsPage() {
             <div className="staff-reservation-detail">
               <span>Customer</span>
               <p>{selectedPayment.customer}</p>
+            </div>
+
+            <div className="staff-reservation-detail">
+              <span>Customer Email</span>
+              <p>{selectedPayment.customerEmail}</p>
             </div>
 
             <div className="staff-reservation-detail">
@@ -368,19 +672,31 @@ function StaffCounterPaymentsPage() {
 
             <div className="staff-reservation-detail">
               <span>Showtime</span>
-              <p>
-                {selectedPayment.date} at {selectedPayment.showtime}
-              </p>
+              <p>{formatDate(selectedPayment.showtime)}</p>
             </div>
 
             <div className="staff-reservation-detail">
               <span>Seats</span>
-              <p>{selectedPayment.seats}</p>
+              <p>{formatSeats(selectedPayment.seats)}</p>
             </div>
 
             <div className="staff-reservation-detail">
               <span>Tickets</span>
-              <p>{selectedPayment.tickets}</p>
+              <p>{selectedPayment.ticketCount}</p>
+            </div>
+
+            <div className="staff-reservation-detail">
+              <span>Payment Deadline</span>
+              <p>
+                {formatDate(selectedPayment.expiresAt) || "—"}
+              </p>
+            </div>
+
+            <div className="staff-reservation-detail">
+              <span>Booking Status</span>
+              <p className="counter-payment-booking-status">
+                {selectedPayment.bookingStatus}
+              </p>
             </div>
 
             <div className="staff-reservation-detail">
@@ -394,9 +710,18 @@ function StaffCounterPaymentsPage() {
               </p>
             </div>
 
+            {selectedPayment.paidAt && (
+              <div className="staff-reservation-detail">
+                <span>Paid At</span>
+                <p>{formatDate(selectedPayment.paidAt)}</p>
+              </div>
+            )}
+
             <div className="counter-payment-amount">
               <span>Expected Amount</span>
-              <strong>{formatAmount(selectedPayment.amount)}</strong>
+              <strong>
+                {formatAmount(selectedPayment.amount)}
+              </strong>
             </div>
 
             {/* Only pending payments can be confirmed */}
@@ -409,30 +734,36 @@ function StaffCounterPaymentsPage() {
                 <input
                   id="received-amount"
                   type="number"
-                  min="0"
+                  min="0.01"
                   step="0.01"
                   placeholder="0.00"
                   value={receivedAmount}
+                  disabled={controlsDisabled}
                   onChange={(e) => {
                     setReceivedAmount(e.target.value);
                     setError("");
                   }}
                 />
 
-                {error && (
-                  <p className="counter-payment-error" role="alert">
-                    {error}
-                  </p>
-                )}
-
                 <button
                   className="counter-payment-confirm"
                   onClick={handleConfirmRequest}
+                  disabled={
+                    controlsDisabled ||
+                    refreshing ||
+                    Boolean(refreshError)
+                  }
                 >
                   <Check size={18} />
                   Confirm Payment
                 </button>
               </div>
+            )}
+
+            {error && (
+              <p className="counter-payment-error" role="alert">
+                {error}
+              </p>
             )}
 
             {success && (
@@ -447,9 +778,23 @@ function StaffCounterPaymentsPage() {
               </p>
             )}
 
+            {selectedPayment.status === "expired" && (
+              <p className="counter-payment-error">
+                The payment deadline has passed. This booking
+                can no longer be paid at the counter.
+              </p>
+            )}
+
+            {selectedPayment.status === "cancelled" && (
+              <p className="counter-payment-error">
+                This booking has been cancelled.
+              </p>
+            )}
+
             <button
               className="counter-payment-close"
               onClick={handleClose}
+              disabled={controlsDisabled}
             >
               Close
             </button>
@@ -480,14 +825,19 @@ function StaffCounterPaymentsPage() {
             </p>
 
             <p>
-              The booking will be confirmed after successful payment
-              confirmation.
+              The booking will be confirmed and tickets will be
+              issued after successful payment confirmation.
             </p>
 
             <div className="counter-payment-modal-actions">
               <button
                 className="counter-payment-close"
-                onClick={() => setShowConfirmation(false)}
+                disabled={confirming}
+                autoFocus
+                onClick={() => {
+                  setShowConfirmation(false);
+                  handleRefresh();
+                }}
               >
                 Go Back
               </button>
@@ -495,9 +845,12 @@ function StaffCounterPaymentsPage() {
               <button
                 className="counter-payment-confirm"
                 onClick={handleConfirmPayment}
+                disabled={confirming}
               >
                 <Check size={18} />
-                Confirm Payment
+                {confirming
+                  ? "Confirming..."
+                  : "Confirm Payment"}
               </button>
             </div>
           </div>

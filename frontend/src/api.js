@@ -642,3 +642,44 @@ export const createBooking = async ({
 
   return handleResponse(response, "Failed to create booking");
 };
+
+// Get counter payments for Staff and Admin.
+export async function getCounterPayments() {
+  const response = await fetch(`${BASE_URL}/payments/counter`, {
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to load counter payments");
+  }
+
+  return data;
+}
+
+// Confirm a counter payment.
+export async function confirmCounterPayment(bookingId, receivedAmount) {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/confirm`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        confirmationMethod: "COUNTER",
+        receivedAmount,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to confirm counter payment");
+  }
+
+  return data;
+}

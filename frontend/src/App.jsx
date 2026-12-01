@@ -33,6 +33,7 @@ import StaffLayout from "./pages/staff/StaffLayout";
 import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
 import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
 import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
+import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
 
 import "./App.css";
 
@@ -116,6 +117,14 @@ function App() {
             <Route
               path="/admin/seats"
               element={<SeatManagementPage />}
+            />
+          </Route>
+
+          {/* Admin Counter Payment Management */}
+          <Route element={<ProtectedRoute allowedRole="admin" />}>
+            <Route
+              path="/admin/counter-payments"
+              element={<AdminCounterPaymentsPage />}
             />
           </Route>
 

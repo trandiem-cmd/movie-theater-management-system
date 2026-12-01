@@ -119,3 +119,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dashboard error message */
+
+.staff-dashboard-error {
+  margin-bottom: 20px;
+  padding: 12px;
+  background: #241010;
+  border: 1px solid #8b2929;
+  border-radius: 6px;
+  color: #ff8585;
+  font-size: 14px;
+}
