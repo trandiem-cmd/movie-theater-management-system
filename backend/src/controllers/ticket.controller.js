@@ -26,6 +26,7 @@ export async function getMyTickets(req, res) {
         s.showtime_id,
         s.start_time,
         s.end_time,
+        th.name AS theater_name,
         r.name AS room_name,
         se.row_number AS seat_row,
         se.seat_number AS seat_number,
@@ -48,6 +49,8 @@ export async function getMyTickets(req, res) {
         ON m.movie_id = s.movie_id
       JOIN rooms r
         ON r.room_id = a.room_id
+      JOIN theaters th
+        ON th.theater_id = r.theater_id
       LEFT JOIN seats se
         ON se.seat_id = a.seat_id
       LEFT JOIN wheelchair_spaces ws
@@ -93,6 +96,7 @@ export async function getTicketHistory(req, res) {
         s.showtime_id,
         s.start_time,
         s.end_time,
+        th.name AS theater_name,
         r.name AS room_name,
         se.row_number AS seat_row,
         se.seat_number AS seat_number,
@@ -115,6 +119,8 @@ export async function getTicketHistory(req, res) {
         ON m.movie_id = s.movie_id
       JOIN rooms r
         ON r.room_id = a.room_id
+      JOIN theaters th
+        ON th.theater_id = r.theater_id
       LEFT JOIN seats se
         ON se.seat_id = a.seat_id
       LEFT JOIN wheelchair_spaces ws

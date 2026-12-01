@@ -105,16 +105,28 @@ function MyTicketsPage() {
                       ? new Date(ticket.start_time).toLocaleString()
                       : "N/A"}
                   </p>
+                      <p>
+                    <strong>Cinema: </strong>
+                     {ticket.theater_name || "N/A"}
+                  </p>
 
                   <p>
                     <strong>Room:</strong>{" "}
                     {ticket.room_name || "N/A"}
                   </p>
 
-                <p>
-                <strong>Seat:</strong> {ticket.seat_number},
-                <strong> Row:</strong> {ticket.seat_row}
-                </p>
+                  <p>
+                    {ticket.wheelchair_space_number != null ? (
+                      <>
+                        <strong>Wheelchair space:</strong> {ticket.wheelchair_space_number}
+                      </>
+                    ) : (
+                      <>
+                        <strong>Seat:</strong> {ticket.seat_number},
+                        <strong> Row:</strong> {ticket.seat_row}
+                      </>
+                    )}
+                  </p>
                 </div>
 
                 {qrCodes[ticket.ticket_id] && (
@@ -153,8 +165,15 @@ function MyTicketsPage() {
                       ? new Date(ticket.start_time).toLocaleString()
                       : "N/A"}
                   </p>
+                  <p>Cinema: {ticket.theater_name || "N/A"}</p>
                   <p>Room: {ticket.room_name || "N/A"}</p>
-                  <p>Seat: {ticket.seat_label || "N/A"}</p>
+                  <p>
+                    {ticket.wheelchair_space_number != null ? (
+                      <>Wheelchair space: {ticket.wheelchair_space_number}</>
+                    ) : (
+                      <>Seat: {ticket.seat_number ?? "N/A"}, Row: {ticket.seat_row ?? "N/A"}</>
+                    )}
+                </p>
                 </div>
 
                 <div className="history-status">
