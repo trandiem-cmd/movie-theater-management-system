@@ -29,6 +29,11 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ProfilePage from "./pages/auth/ProfilePage";
 import TheaterListPage from "./pages/customer/TheaterListPage";
 
+import StaffLayout from "./pages/staff/StaffLayout";
+import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
+import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
+import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
+
 import "./App.css";
 
 
@@ -112,6 +117,15 @@ function App() {
               path="/admin/seats"
               element={<SeatManagementPage />}
             />
+          </Route>
+
+          {/* Staff pages */}
+          <Route element={<ProtectedRoute allowedRole="staff" />}>
+            <Route path="/staff" element={<StaffLayout />}>
+              <Route path="dashboard" element={<StaffDashboardPage />} />
+              <Route path="reservations" element={<StaffReservationsPage />} />
+              <Route path="counter-payments" element={<StaffCounterPaymentsPage />} />
+            </Route>
           </Route>
 
         </Routes>
