@@ -564,6 +564,25 @@ export const updateReservation = async ({
 };
 
 
+// Retrieve all reservations for authorized staff and admins.
+export const getReservations = async () => {
+  const response = await fetch(`${BASE_URL}/reservations`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to load reservations"
+    );
+  }
+
+  return data;
+};
+
+
 // Retrieve reservation details
 export const getReservation = async (reservationId) => {
   const response = await fetch(
