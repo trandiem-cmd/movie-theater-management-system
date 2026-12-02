@@ -643,6 +643,7 @@ export const createBooking = async ({
   return handleResponse(response, "Failed to create booking");
 };
 
+
 // Get counter payments for Staff and Admin.
 export async function getCounterPayments() {
   const response = await fetch(`${BASE_URL}/payments/counter`, {
@@ -683,3 +684,35 @@ export async function confirmCounterPayment(bookingId, receivedAmount) {
 
   return data;
 }
+
+/* My Tickets */
+
+// Get upcoming tickets
+export const getMyTickets = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/my-tickets`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load my tickets");
+};
+
+// Get ticket history
+export const getTicketHistory = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/history`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load ticket history");
+};
+
+// Get loyalty progress
+export const getLoyaltyProgress = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/loyalty`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load loyalty progress");
+};

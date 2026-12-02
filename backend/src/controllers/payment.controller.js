@@ -66,7 +66,7 @@ export async function issueTickets(client, bookingId) {
 
   for (const allocation of allocations) {
     const ticketCode =
-      `RIO-${randomBytes(16).toString("hex").toUpperCase()}`;
+      `RIO-${randomBytes(6).toString("hex").toUpperCase()}`;
 
     const result = await client.query(
       `INSERT INTO tickets (
