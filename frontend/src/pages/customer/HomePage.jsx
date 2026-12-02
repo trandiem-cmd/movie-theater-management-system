@@ -18,7 +18,7 @@ import avengersBackground from "../../assets/avengers-background.png";
 import avengersBackground2 from "../../assets/avengers-background2.png";
 import avengersBackground3 from "../../assets/avengers-background3.png";
 import avengersBackground4 from "../../assets/avengers-background4.png";
-
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const avengersBackgrounds = [
   avengersBackground,
   avengersBackground2,
@@ -77,7 +77,7 @@ function HomePage() {
         setApiError("");
 
         const response = await fetch(
-          "http://localhost:3001/api/movies?page=1&limit=100"
+          `${BASE_URL}/movies?page=1&limit=100`
         );
 
         if (!response.ok) {
@@ -171,7 +171,7 @@ function HomePage() {
         setSelectedShowtime("");
 
         const response = await fetch(
-          `http://localhost:3001/api/movies/${selectedMovie}/showtimes`
+          `${BASE_URL}/movies/${selectedMovie}/showtimes`
         );
 
         if (!response.ok) {

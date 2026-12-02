@@ -30,7 +30,7 @@ function MovieListPage() {
         setApiError("");
 
             const response = await fetch(
-      "http://localhost:3001/api/movies?page=1&limit=100"
+      `${BASE_URL}/movies?page=1&limit=100`
     );
         if (!response.ok) {
           throw new Error("Failed to fetch movies");
