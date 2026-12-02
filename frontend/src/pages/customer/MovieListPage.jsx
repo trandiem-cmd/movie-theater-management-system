@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import MovieCard from "../../components/movie/MovieCard";
 import astronautBanner from "../../assets/astronaut-banner.png";
 import "./MovieListPage.css";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 function MovieListPage() {
   const [search, setSearch] = useState("");
