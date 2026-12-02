@@ -14,8 +14,8 @@ import {
 
 import "./MovieManagementPage.css";
 import AdminSidebar from "../../pages/admin/adminSidebar";
-
-const API_URL = "/api/admin/movies";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_URL = `${API_BASE_URL}/admin/movies`;
 const PAGE_SIZE = 4;
 
 const emptyForm = {
@@ -130,7 +130,7 @@ function AdminMoviePage() {
     try {
       const response = await fetch(`${API_URL}?page=1&limit=100`, {
         method: "GET",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       const data = await response.json();

@@ -9,8 +9,8 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-
-const SHOWTIMES_API = "/api/admin/showtimes";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const SHOWTIMES_API = `${API_BASE_URL}/admin/showtimes`;
 const PAGE_SIZE = 5;
 
 export default function ShowtimeManagementPage() {
