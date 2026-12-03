@@ -669,6 +669,7 @@ export const createBooking = async ({
 
   return handleResponse(response, "Failed to create booking");
 };
+
 // Admin Bookings
 
 // Get all admin bookings
@@ -678,7 +679,39 @@ export const getAdminBookings = async () => {
     credentials: "include",
   });
 
-  return handleResponse(response, "Failed to load bookings");
+  return handleResponse(response, "Failed to load admin bookings");
+};
+
+/* My Tickets */
+
+// Get upcoming tickets
+export const getMyTickets = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/my-tickets`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load my tickets");
+};
+
+// Get ticket history
+export const getTicketHistory = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/history`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load ticket history");
+};
+
+// Get loyalty progress
+export const getLoyaltyProgress = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/loyalty`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load loyalty progress");
 };
 
 // =====================================

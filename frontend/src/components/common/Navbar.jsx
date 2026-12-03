@@ -105,7 +105,13 @@ function Navbar() {
                   <div className="account-user">
                     {user.full_name}
                   </div>
-
+                  
+                  <Link
+                    to="/my-tickets"
+                    onClick={() => setShowMenu(false)}
+                  >
+                    My Tickets
+                  </Link>
                   <Link
                     to="/profile"
                     onClick={() => setShowMenu(false)}
