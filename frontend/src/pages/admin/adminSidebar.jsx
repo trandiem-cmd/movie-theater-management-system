@@ -8,6 +8,7 @@ import {
   ChartColumn,
   Users,
   LogOut,
+  Tags,
   CreditCard,
 } from "lucide-react";
 
@@ -48,6 +49,10 @@ function AdminSidebar({ onLogout }) {
         <NavLink to="/admin/bookings">
           <Ticket />
           Bookings
+        </NavLink>
+        <NavLink to="/admin/pricing-policies">
+          <Tags />
+          Pricing Policies
         </NavLink>
 
         <NavLink to="/admin/counter-payments">

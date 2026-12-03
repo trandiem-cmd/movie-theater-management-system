@@ -170,19 +170,26 @@ export default function ShowtimeManagementPage() {
     setStatusFilter(event.target.value);
     setCurrentPage(1);
   }
-
+  // Log out using the shared API function
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
   return (
     <div className="admin-page showtime-management-page">
-
+      <div className="page-container">
+        <div className="showtime-page-heading">
+              Showtime Management
+        </div>
       <div className="admin-layout">
-        <AdminSidebar />
+        <AdminSidebar onLogout={handleLogout} />
 
         <main className="admin-main showtime-management-main">
-          <div className="showtime-page-heading">
-            <div>
-              <h1>Showtime Management</h1>
-            </div>
-
+          <div className="showtime-page-actions">
             <button
               type="button"
               className="showtime-add-button"
@@ -401,6 +408,7 @@ export default function ShowtimeManagementPage() {
             )}
           </section>
         </main>
+      </div>
       </div>
     </div>
   );

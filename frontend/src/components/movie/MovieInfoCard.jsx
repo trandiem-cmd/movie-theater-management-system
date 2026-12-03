@@ -33,7 +33,7 @@ function MovieInfoCard({ movie, showtime }) {
 
   const ticketPrice =
     showtime?.ticketPrice != null
-      ? `€${Number(showtime.ticketPrice).toFixed(2)}`
+      ? `${Number(showtime.ticketPrice).toFixed(2)}€`
       : "To be confirmed";
 
   return (

@@ -154,7 +154,7 @@ function PaymentSuccessPage() {
         <p>
           Total Amount:{" "}
           <strong>
-            €{Number(booking.totalAmount).toFixed(2)}
+            {Number(booking.totalAmount).toFixed(2)}€
           </strong>
         </p>
       </section>
