@@ -15,6 +15,8 @@ function BookingManagementPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const bookingsPerPage = 5;
 
   async function loadBookings() {
     try {
@@ -61,7 +63,37 @@ function BookingManagementPage() {
 
     return matchesSearch && matchesStatus;
     });
+    const totalPages = Math.ceil(
+      filteredBookings.length / bookingsPerPage
+    );
 
+    const startIndex = (currentPage - 1) * bookingsPerPage;
+
+    const currentBookings = filteredBookings.slice(
+      startIndex,
+      startIndex + bookingsPerPage
+    );
+    const totalBookingsCount = bookings.length;
+
+    const pendingBookings = bookings.filter(
+      (booking) =>
+        String(booking.booking_status || "").toLowerCase() === "pending"
+    ).length;
+
+    const confirmedBookings = bookings.filter(
+      (booking) =>
+        String(booking.booking_status || "").toLowerCase() === "confirmed"
+    ).length;
+
+    const cancelledBookings = bookings.filter(
+      (booking) =>
+        String(booking.booking_status || "").toLowerCase() === "cancelled"
+    ).length;
+
+    const refundedBookings = bookings.filter(
+      (booking) =>
+        String(booking.booking_status || "").toLowerCase() === "refunded"
+    ).length;
   function formatDate(date) {
     if (!date) return "—";
 
@@ -109,6 +141,32 @@ function BookingManagementPage() {
           </button>
         </div>
 
+        <section className="booking-summary-cards">
+          <article className="booking-summary-card">
+            <h3>Total Bookings</h3>
+            <p>{totalBookingsCount}</p>
+          </article>
+
+          <article className="booking-summary-card">
+            <h3>Pending</h3>
+            <p>{pendingBookings}</p>
+          </article>
+
+          <article className="booking-summary-card">
+            <h3>Confirmed</h3>
+            <p>{confirmedBookings}</p>
+          </article>
+
+          <article className="booking-summary-card">
+            <h3>Cancelled</h3>
+            <p>{cancelledBookings}</p>
+          </article>
+
+          <article className="booking-summary-card">
+            <h3>Refunded</h3>
+            <p>{refundedBookings}</p>
+          </article>
+        </section>
         <div className="booking-toolbar">
           <div className="booking-search">
             <Search size={18} />
@@ -117,13 +175,19 @@ function BookingManagementPage() {
               type="text"
               placeholder="Search bookings..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+              setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
             />
           </div>
         <select
         className="booking-status-filter"
         value={statusFilter}
-        onChange={(event) => setStatusFilter(event.target.value)}
+        onChange={(event) => {
+        setStatusFilter(event.target.value);
+          setCurrentPage(1);
+        }}
         >
         <option value="all">All statuses</option>
         <option value="pending">Pending</option>
@@ -169,7 +233,7 @@ function BookingManagementPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredBookings.map((booking) => (
+                  currentBookings.map((booking) => (
                     <tr key={booking.booking_id}>
                       <td>{booking.booking_code}</td>
 
@@ -213,6 +277,29 @@ function BookingManagementPage() {
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+        {filteredBookings.length > 0 && (
+          <div className="booking-pagination">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => page - 1)}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => page + 1)}
+              disabled={currentPage >= totalPages}
+            >
+              Next
+            </button>
           </div>
         )}
       </main>

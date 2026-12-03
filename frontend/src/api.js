@@ -405,15 +405,31 @@ export const getAdminShowtimes = async () => {
 
 // Admin Reports
 
-// Get revenue report
-export const getAdminRevenueReport = async () => {
-  const response = await fetch(`${BASE_URL}/admin/reports/revenue`, {
+// Get revenue report, optionally filtered by date range
+export const getAdminRevenueReport = async (from = "", to = "") => {
+  const params = new URLSearchParams();
+
+  if (from) {
+    params.append("from", from);
+  }
+
+  if (to) {
+    params.append("to", to);
+  }
+
+  const queryString = params.toString();
+  const url = `${BASE_URL}/admin/reports/revenue${
+    queryString ? `?${queryString}` : ""
+  }`;
+
+  const response = await fetch(url, {
     method: "GET",
     credentials: "include",
   });
 
   return handleResponse(response, "Failed to load revenue report");
 };
+
 
 // Get booking report
 export const getAdminBookingReport = async () => {

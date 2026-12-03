@@ -11,10 +11,22 @@ import "./ReportsPage.css";
 
 function ReportsPage() {
   const [revenue, setRevenue] = useState([]);
+  const [filteredRevenue, setFilteredRevenue] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [occupancy, setOccupancy] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [occupancyPage, setOccupancyPage] = useState(1);
+  const occupancyPerPage = 5;
+
+  const [revenueFrom, setRevenueFrom] = useState("");
+  const [revenueTo, setRevenueTo] = useState("");
+  const [revenueReportLoading, setRevenueReportLoading] = useState(false);
+  const [revenueReportMessage, setRevenueReportMessage] = useState("");
+  const [hasGeneratedRevenueReport, setHasGeneratedRevenueReport] =
+    useState(false);
 
   async function loadReports() {
     try {
@@ -28,13 +40,49 @@ function ReportsPage() {
           getAdminOccupancyReport(),
         ]);
 
+      // Overall revenue, used by the summary card
       setRevenue(revenueResult.data || []);
+
       setBookings(bookingResult.data || []);
       setOccupancy(occupancyResult.data || []);
     } catch (err) {
       setError(err.message || "Failed to load reports.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCreateRevenueReport() {
+    if (!revenueFrom || !revenueTo) {
+      setError("Please select both a start date and an end date.");
+      setRevenueReportMessage("");
+      return;
+    }
+
+    if (revenueFrom > revenueTo) {
+      setError("The start date must be before or equal to the end date.");
+      setRevenueReportMessage("");
+      return;
+    }
+
+    try {
+      setRevenueReportLoading(true);
+      setError("");
+      setRevenueReportMessage("");
+
+      const result = await getAdminRevenueReport(revenueFrom, revenueTo);
+
+      // Update only the selected-period report
+      setFilteredRevenue(result.data || []);
+      setHasGeneratedRevenueReport(true);
+
+      setRevenueReportMessage(
+        `Revenue report generated for ${revenueFrom} to ${revenueTo}.`
+      );
+    } catch (err) {
+      setError(err.message || "Failed to create revenue report.");
+    } finally {
+      setRevenueReportLoading(false);
     }
   }
 
@@ -48,8 +96,15 @@ function ReportsPage() {
       currency: "EUR",
     }).format(Number(amount || 0));
 
+  // Overall revenue: does not change when a date-filtered report is created
   const totalRevenue = revenue.reduce(
-    (sum, item) => sum + Number(item.total_revenue || 0),
+    (sum, item) => sum + Number(item.revenue || 0),
+    0
+  );
+
+  // Revenue for the selected date period only
+  const selectedPeriodRevenue = filteredRevenue.reduce(
+    (sum, item) => sum + Number(item.revenue || 0),
     0
   );
 
@@ -73,6 +128,19 @@ function ReportsPage() {
       ? (totalBooked / totalCapacity) * 100
       : 0;
 
+  const totalOccupancyPages = Math.max(
+    1,
+    Math.ceil(occupancy.length / occupancyPerPage)
+  );
+
+  const occupancyStartIndex =
+    (occupancyPage - 1) * occupancyPerPage;
+
+  const currentOccupancy = occupancy.slice(
+    occupancyStartIndex,
+    occupancyStartIndex + occupancyPerPage
+  );
+
   return (
     <div className="admin-reports-layout">
       <AdminSidebar />
@@ -95,6 +163,7 @@ function ReportsPage() {
           <p>Loading reports...</p>
         ) : (
           <>
+            {/* Summary cards */}
             <section className="reports-summary">
               <article className="report-summary-card">
                 <h3>Total Revenue</h3>
@@ -112,11 +181,79 @@ function ReportsPage() {
               </article>
             </section>
 
+            {/* Revenue report */}
             <section className="report-panel">
               <h2>Revenue Report</h2>
 
-              {revenue.length === 0 ? (
-                <p>No revenue data available.</p>
+              {/* Date selection */}
+              <div className="revenue-report-filters">
+                <div className="revenue-date-field">
+                  <label htmlFor="revenue-from">Start Date</label>
+
+                  <input
+                    id="revenue-from"
+                    type="date"
+                    value={revenueFrom}
+                    max={revenueTo || undefined}
+                    onChange={(event) => {
+                      setRevenueFrom(event.target.value);
+                      setRevenueReportMessage("");
+                      setHasGeneratedRevenueReport(false);
+                    }}
+                  />
+                </div>
+
+                <div className="revenue-date-field">
+                  <label htmlFor="revenue-to">End Date</label>
+
+                  <input
+                    id="revenue-to"
+                    type="date"
+                    value={revenueTo}
+                    min={revenueFrom || undefined}
+                    onChange={(event) => {
+                      setRevenueTo(event.target.value);
+                      setRevenueReportMessage("");
+                      setHasGeneratedRevenueReport(false);
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className="create-revenue-report-button"
+                  onClick={handleCreateRevenueReport}
+                  disabled={revenueReportLoading}
+                >
+                  {revenueReportLoading
+                    ? "Creating..."
+                    : "Create Report"}
+                </button>
+              </div>
+
+              {/* Selected-period report result */}
+              {revenueReportMessage && (
+                <>
+                  <p className="revenue-report-success">
+                    {revenueReportMessage}
+                  </p>
+
+                  <div className="revenue-period-total">
+                    <span>Total Revenue for Selected Period</span>
+                    <strong>
+                      {formatCurrency(selectedPeriodRevenue)}
+                    </strong>
+                  </div>
+                </>
+              )}
+
+              {!hasGeneratedRevenueReport ? (
+                <p>
+                  Select a start date and end date, then click
+                  Create Report to view revenue for that period.
+                </p>
+              ) : filteredRevenue.length === 0 ? (
+                <p>No revenue data available for the selected period.</p>
               ) : (
                 <div className="report-table-wrapper">
                   <table>
@@ -127,17 +264,21 @@ function ReportsPage() {
                         <th>Revenue</th>
                       </tr>
                     </thead>
+
                     <tbody>
-                      {revenue.map((item, index) => (
-                        <tr key={item.report_date || index}>
+                      {filteredRevenue.map((item) => (
+                        <tr key={item.report_date}>
                           <td>
-                            {new Date(item.report_date).toLocaleDateString(
-                              "fi-FI",
-                              { timeZone: "Europe/Helsinki" }
-                            )}
+                            {new Date(
+                              item.report_date
+                            ).toLocaleDateString("fi-FI", {
+                              timeZone: "Europe/Helsinki",
+                            })}
                           </td>
+
                           <td>{item.transaction_count}</td>
-                          <td>{formatCurrency(item.total_revenue)}</td>
+
+                          <td>{formatCurrency(item.revenue)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -146,6 +287,7 @@ function ReportsPage() {
               )}
             </section>
 
+            {/* Booking report */}
             <section className="report-panel">
               <h2>Booking Report</h2>
 
@@ -160,6 +302,7 @@ function ReportsPage() {
                         <th>Number of Bookings</th>
                       </tr>
                     </thead>
+
                     <tbody>
                       {bookings.map((item) => (
                         <tr key={item.status}>
@@ -173,6 +316,7 @@ function ReportsPage() {
               )}
             </section>
 
+            {/* Seat occupancy report */}
             <section className="report-panel">
               <h2>Seat Occupancy Report</h2>
 
@@ -191,26 +335,65 @@ function ReportsPage() {
                         <th>Occupancy</th>
                       </tr>
                     </thead>
+
                     <tbody>
-                      {occupancy.map((item) => (
+                      {currentOccupancy.map((item) => (
                         <tr key={item.showtime_id}>
                           <td>{item.movie_title}</td>
                           <td>{item.theater_name}</td>
+
                           <td>
                             {new Date(item.start_time).toLocaleString(
                               "fi-FI",
                               { timeZone: "Europe/Helsinki" }
                             )}
                           </td>
+
                           <td>{item.booked_count}</td>
                           <td>{item.total_capacity}</td>
+
                           <td>
-                            {Number(item.occupancy_percentage || 0).toFixed(2)}%
+                            {Number(
+                              item.occupancy_percentage || 0
+                            ).toFixed(2)}%
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Occupancy pagination */}
+              {occupancy.length > 0 && (
+                <div className="occupancy-pagination">
+                  <button
+                    onClick={() =>
+                      setOccupancyPage((page) =>
+                        Math.max(page - 1, 1)
+                      )
+                    }
+                    disabled={occupancyPage === 1}
+                  >
+                    Previous
+                  </button>
+
+                  <span>
+                    Page {occupancyPage} of {totalOccupancyPages}
+                  </span>
+
+                  <button
+                    onClick={() =>
+                      setOccupancyPage((page) =>
+                        Math.min(page + 1, totalOccupancyPages)
+                      )
+                    }
+                    disabled={
+                      occupancyPage === totalOccupancyPages
+                    }
+                  >
+                    Next
+                  </button>
                 </div>
               )}
             </section>

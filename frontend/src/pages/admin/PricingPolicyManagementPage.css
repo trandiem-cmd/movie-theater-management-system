@@ -1,11 +1,22 @@
+/* ========================================
+   PRICING POLICY MANAGEMENT
+   SHOWTIME MANAGEMENT THEME
+======================================== */
+
 .pricing-policy-page {
   flex: 1;
   min-width: 0;
-  padding: 30px;
-  color: #f5f5f5;
-  background: #111;
   min-height: 100vh;
+  padding: 30px;
+  color: #ddd;
+  background: #000;
+  font-family: Georgia, "Times New Roman", serif;
+  box-sizing: border-box;
 }
+
+/* ========================================
+   PAGE HEADER
+======================================== */
 
 .pricing-page-header {
   display: flex;
@@ -17,60 +28,97 @@
 
 .pricing-page-header h1 {
   margin: 0 0 8px;
-  color: #f2c14e;
+  color: #d6ad35;
+  font-size: 30px;
+  font-weight: normal;
 }
 
 .pricing-page-header p {
   margin: 0;
-  color: #aaa;
+  color: #999;
+  font-size: 14px;
 }
+
+/* ========================================
+   BUTTONS
+======================================== */
 
 .pricing-refresh-button,
 .pricing-primary-button,
 .pricing-secondary-button {
-  padding: 10px 18px;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
   border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .pricing-refresh-button,
 .pricing-secondary-button {
-  background: #333;
-  color: #fff;
+  border: 1px solid #725817;
+  background: #080808;
+  color: #d6a32c;
 }
 
 .pricing-primary-button {
-  background: #f2c14e;
-  color: #171717;
+  border: 1px solid #c69a00;
+  background: #c69a00;
+  color: #000;
+  font-weight: 600;
+}
+
+.pricing-refresh-button:hover,
+.pricing-secondary-button:hover {
+  background: #d6a32c;
+  color: #000;
+}
+
+.pricing-primary-button:hover {
+  background: #e0b52e;
 }
 
 .pricing-primary-button:disabled,
-.pricing-refresh-button:disabled {
-  opacity: 0.6;
+.pricing-refresh-button:disabled,
+.pricing-secondary-button:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
+/* ========================================
+   FORM AND POLICY LIST PANELS
+======================================== */
+
 .pricing-form-section,
 .pricing-list-section {
-  background: #1b1b1b;
-  border: 1px solid #333;
-  border-radius: 10px;
+  margin-bottom: 24px;
   padding: 24px;
-  margin-bottom: 28px;
+  border: 1px solid #725817;
+  border-radius: 8px;
+  background: #080808;
+  box-sizing: border-box;
 }
 
 .pricing-form-section h2,
 .pricing-list-section h2 {
   margin: 0 0 22px;
-  color: #f2c14e;
+  color: #d6ad35;
+  font-size: 20px;
+  font-weight: normal;
 }
+
+/* ========================================
+   FORM GRID
+======================================== */
 
 .pricing-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .pricing-field {
@@ -82,7 +130,7 @@
 
 .pricing-field label {
   color: #ddd;
-  font-weight: 600;
+  font-size: 14px;
 }
 
 .pricing-field input,
@@ -92,31 +140,47 @@
   box-sizing: border-box;
   padding: 11px 12px;
   color: #fff;
-  background: #292929;
-  border: 1px solid #494949;
+  background: #111;
+  border: 1px solid #725817;
   border-radius: 6px;
-  font: inherit;
+  font-family: inherit;
+  font-size: 14px;
 }
 
 .pricing-field input:focus,
 .pricing-field select:focus,
 .pricing-field textarea:focus {
   outline: none;
-  border-color: #f2c14e;
+  border-color: #d6a32c;
+  box-shadow: 0 0 5px #725817;
+}
+
+.pricing-field input::placeholder,
+.pricing-field textarea::placeholder {
+  color: #999;
+}
+
+.pricing-field select {
+  cursor: pointer;
 }
 
 .pricing-field select option {
-  background: #292929;
+  background: #111;
   color: #fff;
 }
 
 .pricing-field textarea {
   resize: vertical;
+  min-height: 90px;
 }
 
 .pricing-field.full-width {
   grid-column: 1 / -1;
 }
+
+/* ========================================
+   ACTIVE POLICY CHECKBOX
+======================================== */
 
 .pricing-active-checkbox {
   display: flex;
@@ -124,13 +188,19 @@
   gap: 10px;
   margin-top: 20px;
   color: #ddd;
+  font-size: 14px;
 }
 
 .pricing-active-checkbox input {
   width: 17px;
   height: 17px;
-  accent-color: #f2c14e;
+  accent-color: #c69a00;
+  cursor: pointer;
 }
+
+/* ========================================
+   FORM ACTIONS
+======================================== */
 
 .pricing-form-actions {
   display: flex;
@@ -139,27 +209,42 @@
   margin-top: 22px;
 }
 
+/* ========================================
+   ALERT MESSAGES
+======================================== */
+
 .pricing-alert {
   padding: 13px 16px;
   margin-bottom: 20px;
   border-radius: 6px;
+  font-size: 14px;
 }
 
 .pricing-alert.error {
   color: #ffbaba;
-  background: #491e1e;
-  border: 1px solid #8e3b3b;
+  background: #241010;
+  border: 1px solid #a94442;
 }
 
 .pricing-alert.success {
   color: #b8efc5;
-  background: #183c25;
+  background: #102719;
   border: 1px solid #347a49;
 }
 
+/* ========================================
+   EMPTY STATE
+======================================== */
+
 .pricing-empty {
-  color: #aaa;
+  padding: 20px 0;
+  color: #999;
+  text-align: center;
 }
+
+/* ========================================
+   POLICY TABLE
+======================================== */
 
 .pricing-table-wrapper {
   width: 100%;
@@ -168,21 +253,24 @@
 
 .pricing-table {
   width: 100%;
-  border-collapse: collapse;
   min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
 }
 
 .pricing-table th,
 .pricing-table td {
   padding: 14px 12px;
-  border-bottom: 1px solid #383838;
+  border-bottom: 1px solid #725817;
   text-align: left;
   vertical-align: middle;
+  font-size: 13px;
 }
 
 .pricing-table th {
-  color: #f2c14e;
-  background: #252525;
+  color: #d6ad35;
+  background: #111;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -190,12 +278,28 @@
   color: #ddd;
 }
 
+.pricing-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.pricing-table tbody tr:hover {
+  background: #17130a;
+}
+
+.pricing-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .pricing-table td small {
   display: block;
   margin-top: 5px;
-  color: #aaa;
+  color: #999;
   line-height: 1.4;
 }
+
+/* ========================================
+   DISCOUNT AND SURCHARGE
+======================================== */
 
 .discount-text {
   color: #75d99a;
@@ -207,23 +311,33 @@
   font-weight: 600;
 }
 
+/* ========================================
+   POLICY STATUS
+======================================== */
+
 .policy-status {
   display: inline-block;
   padding: 5px 10px;
-  border-radius: 20px;
+  border-radius: 5px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .policy-status.active {
   color: #8de5a8;
-  background: #1b4329;
+  background: #183c25;
+  border: 1px solid #347a49;
 }
 
 .policy-status.inactive {
   color: #ccc;
-  background: #444;
+  background: #333;
+  border: 1px solid #555;
 }
+
+/* ========================================
+   POLICY ACTION BUTTONS
+======================================== */
 
 .pricing-action-buttons {
   display: flex;
@@ -233,30 +347,58 @@
 
 .pricing-action-buttons button {
   padding: 7px 10px;
-  border: none;
+  border: 1px solid #725817;
   border-radius: 5px;
-  color: #171717;
-  background: #f2c14e;
+  color: #d6a32c;
+  background: #080808;
   cursor: pointer;
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.pricing-action-buttons button:hover,
-.pricing-primary-button:hover,
-.pricing-refresh-button:hover,
-.pricing-secondary-button:hover {
-  opacity: 0.85;
+.pricing-action-buttons button:hover {
+  background: #d6a32c;
+  color: #000;
 }
 
 .pricing-action-buttons .delete-policy-button {
+  color: #ffbaba;
+  background: #241010;
+  border: 1px solid #8e3b3b;
+}
+
+.pricing-action-buttons .delete-policy-button:hover {
   color: #fff;
   background: #a93636;
 }
 
-@media (max-width: 768px) {
+/* ========================================
+   RESPONSIVE: TABLETS
+======================================== */
+
+@media (max-width: 800px) {
   .pricing-policy-page {
-    padding: 18px;
+    padding: 25px 18px;
+  }
+
+  .pricing-form-section,
+  .pricing-list-section {
+    padding: 20px;
+  }
+
+  .pricing-form-grid {
+    gap: 15px;
+  }
+}
+
+/* ========================================
+   RESPONSIVE: MOBILE
+======================================== */
+
+@media (max-width: 550px) {
+  .pricing-policy-page {
+    padding: 20px 12px;
   }
 
   .pricing-page-header {
@@ -264,8 +406,13 @@
     flex-direction: column;
   }
 
+  .pricing-page-header h1 {
+    font-size: 25px;
+  }
+
   .pricing-form-grid {
     grid-template-columns: 1fr;
+    gap: 15px;
   }
 
   .pricing-field.full-width {
@@ -275,5 +422,21 @@
   .pricing-form-section,
   .pricing-list-section {
     padding: 16px;
+  }
+
+  .pricing-form-actions {
+    flex-direction: column;
+  }
+
+  .pricing-form-actions button {
+    width: 100%;
+  }
+
+  .pricing-action-buttons {
+    flex-direction: column;
+  }
+
+  .pricing-action-buttons button {
+    width: 100%;
   }
 }

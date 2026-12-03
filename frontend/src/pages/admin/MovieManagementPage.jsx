@@ -492,9 +492,6 @@ function AdminMoviePage() {
 
   return (
     <div className="admin-page">
-       <div className="header-title">
-        Movie management
-      </div>
 
       {/* Main layout */}
       <div className="admin-layout">

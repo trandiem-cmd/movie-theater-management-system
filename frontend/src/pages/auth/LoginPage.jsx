@@ -40,7 +40,7 @@ function LoginPage() {
 
       // 4. Redirect according to the user's role
       if (user.role === "admin") {
-        navigate("/admin/movies", { replace: true });
+        navigate("/admin/dashboard", { replace: true });
       } else {
         navigate("/", { replace: true });
       }
