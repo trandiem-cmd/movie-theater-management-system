@@ -10,7 +10,13 @@
   font-family: Georgia, "Times New Roman", serif;
   box-sizing: border-box;
 }
-
+.admin-page .page-container {
+  width: min(
+    var(--content-max-width),
+    calc(100% - 2 * var(--page-padding))
+  );
+  margin: 0 auto;
+}
 button,
 input,
 select {

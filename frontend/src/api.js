@@ -610,6 +610,25 @@ export const updateReservation = async ({
 };
 
 
+// Retrieve all reservations for authorized staff and admins.
+export const getReservations = async () => {
+  const response = await fetch(`${BASE_URL}/reservations`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to load reservations"
+    );
+  }
+
+  return data;
+};
+
+
 // Retrieve reservation details
 export const getReservation = async (reservationId) => {
   const response = await fetch(
@@ -681,6 +700,47 @@ export const getAdminBookings = async () => {
 
   return handleResponse(response, "Failed to load admin bookings");
 };
+
+// Get counter payments for Staff and Admin.
+export async function getCounterPayments() {
+  const response = await fetch(`${BASE_URL}/payments/counter`, {
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to load counter payments");
+  }
+
+  return data;
+}
+
+// Confirm a counter payment.
+export async function confirmCounterPayment(bookingId, receivedAmount) {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/confirm`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        confirmationMethod: "COUNTER",
+        receivedAmount,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to confirm counter payment");
+  }
+
+  return data;
+}
 
 /* My Tickets */
 
@@ -794,3 +854,4 @@ export const deletePricingPolicy = async (policyId) => {
 
   return handleResponse(response, "Failed to delete pricing policy");
 };
+

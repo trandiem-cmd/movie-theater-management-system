@@ -141,267 +141,282 @@ function ReportsPage() {
     occupancyStartIndex + occupancyPerPage
   );
 
+
   return (
-    <div className="admin-reports-layout">
-      <AdminSidebar />
-
-      <main className="admin-reports-content">
-        <div className="reports-heading">
-          <div>
-            <h1>Operational Reports</h1>
-            <p>Review revenue, bookings, and seat occupancy.</p>
-          </div>
-
-          <button onClick={loadReports} disabled={loading}>
-            Refresh reports
-          </button>
+    <div className="admin-page">
+      <div className="page-container">
+        <div className="header-title">
+          Operational Reports
         </div>
 
-        {error && <p className="reports-error">{error}</p>}
+        <div className="admin-layout">
+          <AdminSidebar />
 
-        {loading ? (
-          <p>Loading reports...</p>
-        ) : (
-          <>
-            {/* Summary cards */}
-            <section className="reports-summary">
-              <article className="report-summary-card">
-                <h3>Total Revenue</h3>
-                <p>{formatCurrency(totalRevenue)}</p>
-              </article>
-
-              <article className="report-summary-card">
-                <h3>Total Bookings</h3>
-                <p>{totalBookings}</p>
-              </article>
-
-              <article className="report-summary-card">
-                <h3>Overall Seat Occupancy</h3>
-                <p>{overallOccupancy.toFixed(2)}%</p>
-              </article>
-            </section>
-
-            {/* Revenue report */}
-            <section className="report-panel">
-              <h2>Revenue Report</h2>
-
-              {/* Date selection */}
-              <div className="revenue-report-filters">
-                <div className="revenue-date-field">
-                  <label htmlFor="revenue-from">Start Date</label>
-
-                  <input
-                    id="revenue-from"
-                    type="date"
-                    value={revenueFrom}
-                    max={revenueTo || undefined}
-                    onChange={(event) => {
-                      setRevenueFrom(event.target.value);
-                      setRevenueReportMessage("");
-                      setHasGeneratedRevenueReport(false);
-                    }}
-                  />
-                </div>
-
-                <div className="revenue-date-field">
-                  <label htmlFor="revenue-to">End Date</label>
-
-                  <input
-                    id="revenue-to"
-                    type="date"
-                    value={revenueTo}
-                    min={revenueFrom || undefined}
-                    onChange={(event) => {
-                      setRevenueTo(event.target.value);
-                      setRevenueReportMessage("");
-                      setHasGeneratedRevenueReport(false);
-                    }}
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  className="create-revenue-report-button"
-                  onClick={handleCreateRevenueReport}
-                  disabled={revenueReportLoading}
-                >
-                  {revenueReportLoading
-                    ? "Creating..."
-                    : "Create Report"}
-                </button>
+          <main className="admin-main reports-main">
+            <div className="reports-page-heading">
+              <div>
+                <h2>Operational Reports</h2>
+                <p>
+                  Review revenue, bookings, and seat occupancy.
+                </p>
               </div>
 
-              {/* Selected-period report result */}
-              {revenueReportMessage && (
-                <>
-                  <p className="revenue-report-success">
-                    {revenueReportMessage}
-                  </p>
+              <button
+                className="reports-refresh-button"
+                onClick={loadReports}
+                disabled={loading}
+              >
+                {loading ? "Refreshing..." : "Refresh Reports"}
+              </button>
+            </div>
 
-                  <div className="revenue-period-total">
-                    <span>Total Revenue for Selected Period</span>
-                    <strong>
-                      {formatCurrency(selectedPeriodRevenue)}
-                    </strong>
+            {error && (
+              <p className="empty-message admin-feedback error" role="alert">
+                {error}
+              </p>
+            )}
+
+            {revenueReportMessage && (
+              <p className="empty-message admin-feedback success" role="status">
+                {revenueReportMessage}
+              </p>
+            )}
+
+            {loading ? (
+              <p className="empty-message">Loading reports...</p>
+            ) : (
+              <>
+                {/* Summary cards */}
+                <section className="reports-summary">
+                  <div className="report-summary-card">
+                    <span>Total Revenue</span>
+                    <strong>{formatCurrency(totalRevenue)}</strong>
                   </div>
-                </>
-              )}
 
-              {!hasGeneratedRevenueReport ? (
-                <p>
-                  Select a start date and end date, then click
-                  Create Report to view revenue for that period.
-                </p>
-              ) : filteredRevenue.length === 0 ? (
-                <p>No revenue data available for the selected period.</p>
-              ) : (
-                <div className="report-table-wrapper">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Successful Transactions</th>
-                        <th>Revenue</th>
-                      </tr>
-                    </thead>
+                  <div className="report-summary-card">
+                    <span>Total Bookings</span>
+                    <strong>{totalBookings}</strong>
+                  </div>
 
-                    <tbody>
-                      {filteredRevenue.map((item) => (
-                        <tr key={item.report_date}>
-                          <td>
-                            {new Date(
-                              item.report_date
-                            ).toLocaleDateString("fi-FI", {
-                              timeZone: "Europe/Helsinki",
-                            })}
-                          </td>
+                  <div className="report-summary-card">
+                    <span>Overall Seat Occupancy</span>
+                    <strong>{overallOccupancy.toFixed(2)}%</strong>
+                  </div>
+                </section>
 
-                          <td>{item.transaction_count}</td>
+                {/* Revenue report */}
+                <section className="reports-section">
+                  <h2>Revenue Report</h2>
 
-                          <td>{formatCurrency(item.revenue)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                  <div className="revenue-report-filters">
+                    <div className="revenue-date-field">
+                      <label htmlFor="revenue-from">Start Date</label>
+                      <input
+                        id="revenue-from"
+                        type="date"
+                        value={revenueFrom}
+                        max={revenueTo || undefined}
+                        onChange={(event) => {
+                          setRevenueFrom(event.target.value);
+                          setRevenueReportMessage("");
+                          setHasGeneratedRevenueReport(false);
+                        }}
+                      />
+                    </div>
 
-            {/* Booking report */}
-            <section className="report-panel">
-              <h2>Booking Report</h2>
+                    <div className="revenue-date-field">
+                      <label htmlFor="revenue-to">End Date</label>
+                      <input
+                        id="revenue-to"
+                        type="date"
+                        value={revenueTo}
+                        min={revenueFrom || undefined}
+                        onChange={(event) => {
+                          setRevenueTo(event.target.value);
+                          setRevenueReportMessage("");
+                          setHasGeneratedRevenueReport(false);
+                        }}
+                      />
+                    </div>
 
-              {bookings.length === 0 ? (
-                <p>No booking data available.</p>
-              ) : (
-                <div className="report-table-wrapper">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Booking Status</th>
-                        <th>Number of Bookings</th>
-                      </tr>
-                    </thead>
+                    <button
+                      type="button"
+                      className="create-revenue-report-button"
+                      onClick={handleCreateRevenueReport}
+                      disabled={revenueReportLoading}
+                    >
+                      {revenueReportLoading
+                        ? "Creating..."
+                        : "Create Report"}
+                    </button>
+                  </div>
 
-                    <tbody>
-                      {bookings.map((item) => (
-                        <tr key={item.status}>
-                          <td>{item.status}</td>
-                          <td>{item.booking_count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                  {revenueReportMessage && (
+                    <div className="revenue-period-total">
+                      <span>Total Revenue for Selected Period</span>
+                      <strong>
+                        {formatCurrency(selectedPeriodRevenue)}
+                      </strong>
+                    </div>
+                  )}
 
-            {/* Seat occupancy report */}
-            <section className="report-panel">
-              <h2>Seat Occupancy Report</h2>
+                  {!hasGeneratedRevenueReport ? (
+                    <p className="reports-empty-message">
+                      Select a start date and end date, then click Create
+                      Report to view revenue for that period.
+                    </p>
+                  ) : filteredRevenue.length === 0 ? (
+                    <p className="reports-empty-message">
+                      No revenue data available for the selected period.
+                    </p>
+                  ) : (
+                    <div className="reports-table-wrapper">
+                      <table className="reports-table">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Successful Transactions</th>
+                            <th>Revenue</th>
+                          </tr>
+                        </thead>
 
-              {occupancy.length === 0 ? (
-                <p>No occupancy data available.</p>
-              ) : (
-                <div className="report-table-wrapper">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Movie</th>
-                        <th>Theater</th>
-                        <th>Showtime</th>
-                        <th>Booked Seats</th>
-                        <th>Capacity</th>
-                        <th>Occupancy</th>
-                      </tr>
-                    </thead>
+                        <tbody>
+                          {filteredRevenue.map((item) => (
+                            <tr key={item.report_date}>
+                              <td>
+                                {new Date(item.report_date).toLocaleDateString(
+                                  "fi-FI",
+                                  { timeZone: "Europe/Helsinki" }
+                                )}
+                              </td>
+                              <td>{item.transaction_count}</td>
+                              <td>{formatCurrency(item.revenue)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
 
-                    <tbody>
-                      {currentOccupancy.map((item) => (
-                        <tr key={item.showtime_id}>
-                          <td>{item.movie_title}</td>
-                          <td>{item.theater_name}</td>
+                {/* Booking report */}
+                <section className="reports-section">
+                  <h2>Booking Report</h2>
 
-                          <td>
-                            {new Date(item.start_time).toLocaleString(
-                              "fi-FI",
-                              { timeZone: "Europe/Helsinki" }
-                            )}
-                          </td>
+                  {bookings.length === 0 ? (
+                    <p className="reports-empty-message">
+                      No booking data available.
+                    </p>
+                  ) : (
+                    <div className="reports-table-wrapper">
+                      <table className="reports-table">
+                        <thead>
+                          <tr>
+                            <th>Booking Status</th>
+                            <th>Number of Bookings</th>
+                          </tr>
+                        </thead>
 
-                          <td>{item.booked_count}</td>
-                          <td>{item.total_capacity}</td>
+                        <tbody>
+                          {bookings.map((item) => (
+                            <tr key={item.status}>
+                              <td>{item.status}</td>
+                              <td>{item.booking_count}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
 
-                          <td>
-                            {Number(
-                              item.occupancy_percentage || 0
-                            ).toFixed(2)}%
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                {/* Seat occupancy report */}
+                <section className="reports-section">
+                  <h2>Seat Occupancy Report</h2>
 
-              {/* Occupancy pagination */}
-              {occupancy.length > 0 && (
-                <div className="occupancy-pagination">
-                  <button
-                    onClick={() =>
-                      setOccupancyPage((page) =>
-                        Math.max(page - 1, 1)
-                      )
-                    }
-                    disabled={occupancyPage === 1}
-                  >
-                    Previous
-                  </button>
+                  {occupancy.length === 0 ? (
+                    <p className="reports-empty-message">
+                      No occupancy data available.
+                    </p>
+                  ) : (
+                    <div className="reports-table-wrapper">
+                      <table className="reports-table">
+                        <thead>
+                          <tr>
+                            <th>Movie</th>
+                            <th>Theater</th>
+                            <th>Showtime</th>
+                            <th>Booked Seats</th>
+                            <th>Capacity</th>
+                            <th>Occupancy</th>
+                          </tr>
+                        </thead>
 
-                  <span>
-                    Page {occupancyPage} of {totalOccupancyPages}
-                  </span>
+                        <tbody>
+                          {currentOccupancy.map((item) => (
+                            <tr key={item.showtime_id}>
+                              <td>{item.movie_title}</td>
+                              <td>{item.theater_name}</td>
+                              <td>
+                                {new Date(item.start_time).toLocaleString(
+                                  "fi-FI",
+                                  { timeZone: "Europe/Helsinki" }
+                                )}
+                              </td>
+                              <td>{item.booked_count}</td>
+                              <td>{item.total_capacity}</td>
+                              <td>
+                                {Number(
+                                  item.occupancy_percentage || 0
+                                ).toFixed(2)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
-                  <button
-                    onClick={() =>
-                      setOccupancyPage((page) =>
-                        Math.min(page + 1, totalOccupancyPages)
-                      )
-                    }
-                    disabled={
-                      occupancyPage === totalOccupancyPages
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </main>
+                  {occupancy.length > 0 && (
+                    <div className="reports-pagination">
+                      <button
+                        onClick={() =>
+                          setOccupancyPage((page) =>
+                            Math.max(page - 1, 1)
+                          )
+                        }
+                        disabled={occupancyPage === 1}
+                      >
+                        Previous
+                      </button>
+
+                      <span>
+                        Page {occupancyPage} of {totalOccupancyPages}
+                      </span>
+
+                      <button
+                        onClick={() =>
+                          setOccupancyPage((page) =>
+                            Math.min(page + 1, totalOccupancyPages)
+                          )
+                        }
+                        disabled={
+                          occupancyPage === totalOccupancyPages
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </main>
+        </div>
+      </div>
     </div>
   );
+
 }
 
 export default ReportsPage;

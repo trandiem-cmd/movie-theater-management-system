@@ -224,335 +224,338 @@ function PricingPolicyManagementPage() {
     });
   }
 
+
   return (
-    <div className="admin-layout">
-      <AdminSidebar onLogout={logout} />
-
-      <main className="pricing-policy-page">
-        <div className="pricing-page-header">
-          <div>
-            <h1>Pricing Policy Management</h1>
-            <p>
-              Create and manage discounts and surcharges for cinema
-              bookings.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="pricing-refresh-button"
-            onClick={loadData}
-            disabled={loading}
-          >
-            Refresh
-          </button>
+    <div className="admin-page">
+      <div className="page-container">
+        <div className="header-title">
+          Pricing Policy Management
         </div>
 
-        {error && (
-          <div className="pricing-alert error">
-            {error}
-          </div>
-        )}
+        <div className="admin-layout">
+          <AdminSidebar onLogout={logout} />
 
-        {message && (
-          <div className="pricing-alert success">
-            {message}
-          </div>
-        )}
-
-        <section className="pricing-form-section">
-          <h2>
-            {editingId ? "Edit Pricing Policy" : "Create Pricing Policy"}
-          </h2>
-
-          <form onSubmit={handleSubmit} className="pricing-form">
-            <div className="pricing-form-grid">
-              <div className="pricing-field">
-                <label htmlFor="policy-name">Policy Name</label>
-                <input
-                  id="policy-name"
-                  name="name"
-                  type="text"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="e.g. Summer Discount"
-                  required
-                />
+          <main className="admin-main pricing-policy-main">
+            <div className="pricing-page-heading">
+              <div>
+                <h2>Pricing Policies</h2>
+                <p>
+                  Create and manage discounts and surcharges for cinema bookings.
+                </p>
               </div>
 
-              <div className="pricing-field">
-                <label htmlFor="adjustment-type">
-                  Adjustment Type
-                </label>
-                <select
-                  id="adjustment-type"
-                  name="adjustment_type"
-                  value={form.adjustment_type}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="discount">Discount</option>
-                  <option value="surcharge">Surcharge</option>
-                </select>
-              </div>
+              <button
+                type="button"
+                className="pricing-refresh-button"
+                onClick={loadData}
+                disabled={loading}
+              >
+                {loading ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
 
-              <div className="pricing-field">
-                <label htmlFor="adjustment-percentage">
-                  Percentage (%)
-                </label>
-                <input
-                  id="adjustment-percentage"
-                  name="adjustment_percentage"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  value={form.adjustment_percentage}
-                  onChange={handleChange}
-                  placeholder="e.g. 10"
-                  required
-                />
-              </div>
+            {error && (
+              <p className="empty-message admin-feedback error" role="alert">
+                {error}
+              </p>
+            )}
 
-              <div className="pricing-field">
-                <label htmlFor="policy-priority">Priority</label>
-                <input
-                  id="policy-priority"
-                  name="priority"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={form.priority}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+            {message && (
+              <p className="empty-message admin-feedback success" role="status">
+                {message}
+              </p>
+            )}
 
-              <div className="pricing-field">
-                <label htmlFor="policy-scope">Applies To</label>
-                <select
-                  id="policy-scope"
-                  name="scope"
-                  value={form.scope}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="all_theaters">All Theaters</option>
-                  <option value="specific_theater">
-                    Specific Theater
-                  </option>
-                </select>
-              </div>
+            <section className="pricing-form-section">
+              <h2>
+                {editingId ? "Edit Pricing Policy" : "Create Pricing Policy"}
+              </h2>
 
-              {form.scope === "specific_theater" && (
-                <div className="pricing-field">
-                  <label htmlFor="policy-theater">Select Theater</label>
-                  <select
-                    id="policy-theater"
-                    name="theater_id"
-                    value={form.theater_id}
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="">Choose a theater</option>
-                    {theaters.map((theater) => (
-                      <option
-                        key={theater.theater_id}
-                        value={theater.theater_id}
+              <form onSubmit={handleSubmit} className="pricing-form">
+                <div className="pricing-form-grid">
+                  <div className="pricing-field">
+                    <label htmlFor="policy-name">Policy Name</label>
+                    <input
+                      id="policy-name"
+                      name="name"
+                      type="text"
+                      value={form.name}
+                      onChange={handleChange}
+                      placeholder="e.g. Summer Discount"
+                      required
+                    />
+                  </div>
+
+                  <div className="pricing-field">
+                    <label htmlFor="adjustment-type">Adjustment Type</label>
+                    <select
+                      id="adjustment-type"
+                      name="adjustment_type"
+                      value={form.adjustment_type}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="discount">Discount</option>
+                      <option value="surcharge">Surcharge</option>
+                    </select>
+                  </div>
+
+                  <div className="pricing-field">
+                    <label htmlFor="adjustment-percentage">
+                      Percentage (%)
+                    </label>
+                    <input
+                      id="adjustment-percentage"
+                      name="adjustment_percentage"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={form.adjustment_percentage}
+                      onChange={handleChange}
+                      placeholder="e.g. 10"
+                      required
+                    />
+                  </div>
+
+                  <div className="pricing-field">
+                    <label htmlFor="policy-priority">Priority</label>
+                    <input
+                      id="policy-priority"
+                      name="priority"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={form.priority}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+
+                  <div className="pricing-field">
+                    <label htmlFor="policy-scope">Applies To</label>
+                    <select
+                      id="policy-scope"
+                      name="scope"
+                      value={form.scope}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="all_theaters">All Theaters</option>
+                      <option value="specific_theater">Specific Theater</option>
+                    </select>
+                  </div>
+
+                  {form.scope === "specific_theater" && (
+                    <div className="pricing-field">
+                      <label htmlFor="policy-theater">Select Theater</label>
+                      <select
+                        id="policy-theater"
+                        name="theater_id"
+                        value={form.theater_id}
+                        onChange={handleChange}
+                        required
                       >
-                        {theater.name}
-                      </option>
-                    ))}
-                  </select>
+                        <option value="">Choose a theater</option>
+                        {theaters.map((theater) => (
+                          <option
+                            key={theater.theater_id}
+                            value={theater.theater_id}
+                          >
+                            {theater.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="pricing-field">
+                    <label htmlFor="policy-start">Start Date</label>
+                    <input
+                      id="policy-start"
+                      name="start_date"
+                      type="datetime-local"
+                      value={form.start_date}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="pricing-field">
+                    <label htmlFor="policy-end">End Date</label>
+                    <input
+                      id="policy-end"
+                      name="end_date"
+                      type="datetime-local"
+                      value={form.end_date}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="pricing-field full-width">
+                    <label htmlFor="policy-description">Description</label>
+                    <textarea
+                      id="policy-description"
+                      name="description"
+                      value={form.description}
+                      onChange={handleChange}
+                      rows="3"
+                      placeholder="Describe when this policy should apply..."
+                    />
+                  </div>
+                </div>
+
+                <label className="pricing-active-checkbox">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    checked={form.is_active}
+                    onChange={handleChange}
+                  />
+                  Active policy
+                </label>
+
+                <div className="pricing-form-actions">
+                  <button
+                    type="submit"
+                    className="pricing-primary-button"
+                    disabled={saving}
+                  >
+                    {saving
+                      ? "Saving..."
+                      : editingId
+                        ? "Update Policy"
+                        : "Create Policy"}
+                  </button>
+
+                  {editingId && (
+                    <button
+                      type="button"
+                      className="pricing-secondary-button"
+                      onClick={resetForm}
+                    >
+                      Cancel Editing
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
+
+            <section className="pricing-list-section">
+              <h2>Existing Pricing Policies</h2>
+
+              {loading ? (
+                <p className="empty-message">Loading pricing policies...</p>
+              ) : policies.length === 0 ? (
+                <p className="empty-message">
+                  No pricing policies have been created yet.
+                </p>
+              ) : (
+                <div className="pricing-table-wrapper">
+                  <table className="pricing-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Adjustment</th>
+                        <th>Scope</th>
+                        <th>Priority</th>
+                        <th>Validity</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {policies.map((policy) => (
+                        <tr key={policy.policy_id}>
+                          <td>
+                            <strong>{policy.name}</strong>
+                            {policy.description && (
+                              <small>{policy.description}</small>
+                            )}
+                          </td>
+
+                          <td>
+                            <span
+                              className={
+                                policy.adjustment_type === "discount"
+                                  ? "discount-text"
+                                  : "surcharge-text"
+                              }
+                            >
+                              {policy.adjustment_type === "discount"
+                                ? "Discount"
+                                : "Surcharge"}{" "}
+                              {Number(policy.adjustment_percentage)}%
+                            </span>
+                          </td>
+
+                          <td>
+                            {policy.scope === "all_theaters"
+                              ? "All theaters"
+                              : policy.theater_name || "Specific theater"}
+                          </td>
+
+                          <td>{policy.priority}</td>
+
+                          <td>
+                            <small>
+                              From: {formatDate(policy.start_date)}
+                            </small>
+                            <small>
+                              Until: {formatDate(policy.end_date)}
+                            </small>
+                          </td>
+
+                          <td>
+                            <span
+                              className={
+                                policy.is_active
+                                  ? "policy-status active"
+                                  : "policy-status inactive"
+                              }
+                            >
+                              {policy.is_active ? "Active" : "Inactive"}
+                            </span>
+                          </td>
+
+                          <td>
+                            <div className="pricing-action-buttons">
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(policy)}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStatus(policy)}
+                              >
+                                {policy.is_active ? "Deactivate" : "Activate"}
+                              </button>
+
+                              <button
+                                type="button"
+                                className="delete-policy-button"
+                                onClick={() => handleDelete(policy)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
-
-              <div className="pricing-field">
-                <label htmlFor="policy-start">Start Date</label>
-                <input
-                  id="policy-start"
-                  name="start_date"
-                  type="datetime-local"
-                  value={form.start_date}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="pricing-field">
-                <label htmlFor="policy-end">End Date</label>
-                <input
-                  id="policy-end"
-                  name="end_date"
-                  type="datetime-local"
-                  value={form.end_date}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="pricing-field full-width">
-                <label htmlFor="policy-description">Description</label>
-                <textarea
-                  id="policy-description"
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  rows="3"
-                  placeholder="Describe when this policy should apply..."
-                />
-              </div>
-            </div>
-
-            <label className="pricing-active-checkbox">
-              <input
-                type="checkbox"
-                name="is_active"
-                checked={form.is_active}
-                onChange={handleChange}
-              />
-              Active policy
-            </label>
-
-            <div className="pricing-form-actions">
-              <button
-                type="submit"
-                className="pricing-primary-button"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingId
-                    ? "Update Policy"
-                    : "Create Policy"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="pricing-secondary-button"
-                  onClick={resetForm}
-                >
-                  Cancel Editing
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
-
-        <section className="pricing-list-section">
-          <h2>Existing Pricing Policies</h2>
-
-          {loading ? (
-            <p>Loading pricing policies...</p>
-          ) : policies.length === 0 ? (
-            <p className="pricing-empty">
-              No pricing policies have been created yet.
-            </p>
-          ) : (
-            <div className="pricing-table-wrapper">
-              <table className="pricing-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Adjustment</th>
-                    <th>Scope</th>
-                    <th>Priority</th>
-                    <th>Validity</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {policies.map((policy) => (
-                    <tr key={policy.policy_id}>
-                      <td>
-                        <strong>{policy.name}</strong>
-                        {policy.description && (
-                          <small>{policy.description}</small>
-                        )}
-                      </td>
-
-                      <td>
-                        <span
-                          className={
-                            policy.adjustment_type === "discount"
-                              ? "discount-text"
-                              : "surcharge-text"
-                          }
-                        >
-                          {policy.adjustment_type === "discount"
-                            ? "Discount"
-                            : "Surcharge"}{" "}
-                          {Number(
-                            policy.adjustment_percentage
-                          )}%
-                        </span>
-                      </td>
-
-                      <td>
-                        {policy.scope === "all_theaters"
-                          ? "All theaters"
-                          : policy.theater_name || "Specific theater"}
-                      </td>
-
-                      <td>{policy.priority}</td>
-
-                      <td>
-                        <small>
-                          From: {formatDate(policy.start_date)}
-                        </small>
-                        <small>
-                          Until: {formatDate(policy.end_date)}
-                        </small>
-                      </td>
-
-                      <td>
-                        <span
-                          className={
-                            policy.is_active
-                              ? "policy-status active"
-                              : "policy-status inactive"
-                          }
-                        >
-                          {policy.is_active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="pricing-action-buttons">
-                          <button
-                            type="button"
-                            onClick={() => handleEdit(policy)}
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(policy)}
-                          >
-                            {policy.is_active ? "Deactivate" : "Activate"}
-                          </button>
-
-                          <button
-                            type="button"
-                            className="delete-policy-button"
-                            onClick={() => handleDelete(policy)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </main>
+            </section>
+          </main>
+        </div>
+      </div>
     </div>
   );
+
 }
 
 export default PricingPolicyManagementPage;

@@ -4,19 +4,19 @@ import stripe from "../config/stripe.js";
 import { randomBytes } from "node:crypto";
 import { sendBookingTicketsEmail } from "./ticketEmail.controller.js";
 
-function sendError(res, status, message) {
+export function sendError(res, status, message) {
   return res.status(status).json({
     success: false,
     message,
   });
 }
 
-function toCents(value) {
+export function toCents(value) {
   return Math.round(Number(value) * 100);
 }
 
 // Release seats and Loyalty claims when a Booking fails or is refunded.
-async function releaseBookingResources(client, bookingId) {
+export async function releaseBookingResources(client, bookingId) {
   await client.query(
     `UPDATE showtime_seat_allocations
      SET status = 'released',
@@ -41,7 +41,7 @@ async function releaseBookingResources(client, bookingId) {
 }
 
 // Issue one e-ticket for each booked seat allocation.
-async function issueTickets(client, bookingId) {
+export async function issueTickets(client, bookingId) {
   // Lock all allocations belonging to this Booking.
   const allocationResult = await client.query(
     `SELECT

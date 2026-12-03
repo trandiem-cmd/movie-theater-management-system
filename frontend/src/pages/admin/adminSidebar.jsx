@@ -9,6 +9,7 @@ import {
   Users,
   LogOut,
   Tags,
+  CreditCard,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -53,6 +54,12 @@ function AdminSidebar({ onLogout }) {
           <Tags />
           Pricing Policies
         </NavLink>
+
+        <NavLink to="/admin/counter-payments">
+          <CreditCard />
+          Counter Payments
+        </NavLink>
+
         <NavLink to="/admin/reports">
           <ChartColumn />
           Reports

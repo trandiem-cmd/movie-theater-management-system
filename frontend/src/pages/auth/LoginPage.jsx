@@ -41,6 +41,9 @@ function LoginPage() {
       // 4. Redirect according to the user's role
       if (user.role === "admin") {
         navigate("/admin/dashboard", { replace: true });
+        navigate("/admin/movies", { replace: true });
+        } else if (user.role === "staff") {
+        navigate("/staff/dashboard", { replace: true });
       } else {
         navigate("/", { replace: true });
       }

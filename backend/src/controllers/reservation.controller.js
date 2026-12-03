@@ -676,8 +676,8 @@ export async function getReservation(req, res) {
 
     const reservation = reservationResult.rows[0];
 
-    // Check reservation ownership
-    if (!ownsReservation(req, reservation)) {
+    // Check reservation ownership or staff/admin authorization
+    if (!canManageReservation(req, reservation)) {
       return sendError(res, 403, "Access denied");
     }
 
@@ -786,10 +786,21 @@ export async function cancelReservation(req, res) {
 
     const reservation = reservationResult.rows[0];
 
-   // Check reservation ownership
-  if (!ownsReservation(req, reservation)) {
+    // Check reservation ownership or staff/admin authorization
+    if (!canManageReservation(req, reservation)) {
       await client.query("ROLLBACK");
       return sendError(res, 403, "Access denied");
+    }
+
+    // Allow authorized staff and admins to manage reservations.
+      function canManageReservation(req, reservation) {
+        const role = req.session?.user?.role;
+
+        return (
+          role === "staff" ||
+          role === "admin" ||
+          ownsReservation(req, reservation)
+        );
     }
 
     // Prevent cancellation of converted reservations
@@ -853,5 +864,80 @@ export async function cancelReservation(req, res) {
 
   } finally {
     client.release();
+  }
+}
+
+// GET /api/reservations
+// Retrieve reservations for authorized staff and admins.
+export async function getReservations(req, res) {
+  try {
+    const result = await pool.query(`
+      SELECT
+        r.reservation_id AS id,
+        r.customer_email AS "customerEmail",
+        COALESCE(u.full_name, 'Guest Customer') AS customer,
+        m.title AS movie,
+        t.name AS theater,
+        rm.name AS room,
+        sh.start_time AS "showtime",
+        r.created_at AS "createdAt",
+        r.expires_at AS "expiresAt",
+
+        CASE
+          WHEN r.status = 'active'
+            AND r.expires_at <= NOW()
+          THEN 'expired'
+          ELSE r.status
+        END AS status,
+
+        COALESCE(
+          (
+            SELECT json_agg(
+              CASE
+                WHEN s.seat_id IS NOT NULL THEN
+                  CONCAT(
+                    'Row ', s.row_number,
+                    ', Seat ', s.seat_number
+                  )
+                WHEN ws.wheelchair_space_id IS NOT NULL THEN
+                  CONCAT(
+                    'Wheelchair Space ', ws.space_number
+                  )
+              END
+              ORDER BY s.row_number, s.seat_number, ws.space_number
+            )
+            FROM showtime_seat_allocations a
+            LEFT JOIN seats s
+              ON a.seat_id = s.seat_id
+            LEFT JOIN wheelchair_spaces ws
+              ON a.wheelchair_space_id = ws.wheelchair_space_id
+            WHERE a.reservation_id = r.reservation_id
+          ),
+          '[]'::json
+        ) AS seats
+
+      FROM reservations r
+      JOIN showtimes sh
+        ON r.showtime_id = sh.showtime_id
+      JOIN movies m
+        ON sh.movie_id = m.movie_id
+      JOIN rooms rm
+        ON sh.room_id = rm.room_id
+      JOIN theaters t
+        ON rm.theater_id = t.theater_id
+      LEFT JOIN users u
+        ON r.user_id = u.user_id
+
+      ORDER BY r.created_at DESC
+    `);
+
+    return res.status(200).json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error("Error retrieving reservations:", error);
+
+    return sendError(res, 500, "Failed to retrieve reservations");
   }
 }
