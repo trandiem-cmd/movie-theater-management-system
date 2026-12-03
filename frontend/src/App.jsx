@@ -36,9 +36,12 @@ import TheaterListPage from "./pages/customer/TheaterListPage";
 import StaffLayout from "./pages/staff/StaffLayout";
 import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
 import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
+import StaffBookingsPage from "./pages/staff/StaffBookingsPage";
 import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
 import StaffTicketValidationPage from "./pages/staff/StaffTicketValidationPage";
+
 import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
+import AdminTicketValidationPage from "./pages/admin/AdminTicketValidationPage";
 
 import "./App.css";
 
@@ -108,6 +111,10 @@ function App() {
                 element={<BookingManagementPage />}
               />
               <Route
+               path="/admin/ticket-validation"
+               element={<AdminTicketValidationPage />}
+            />
+              <Route
                 path="/admin/pricing-policies"
                 element={<PricingPolicyManagementPage />}
               />
@@ -155,6 +162,7 @@ function App() {
             <Route path="/staff" element={<StaffLayout />}>
               <Route path="dashboard" element={<StaffDashboardPage />} />
               <Route path="reservations" element={<StaffReservationsPage />} />
+              <Route path="bookings" element={<StaffBookingsPage />} />
               <Route path="counter-payments" element={<StaffCounterPaymentsPage />} />
               <Route path="ticket-validation" element={<StaffTicketValidationPage />} />
             </Route>

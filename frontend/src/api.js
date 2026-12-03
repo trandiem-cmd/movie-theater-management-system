@@ -689,6 +689,17 @@ export const createBooking = async ({
   return handleResponse(response, "Failed to create booking");
 };
 
+
+// Get confirmed bookings for Staff and Admin.
+export const getBookings = async () => {
+  const response = await fetch(`${BASE_URL}/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load bookings");
+};
+
 // Admin Bookings
 
 // Get all admin bookings
