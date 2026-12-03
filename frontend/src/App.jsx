@@ -37,6 +37,7 @@ import StaffLayout from "./pages/staff/StaffLayout";
 import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
 import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
 import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
+import StaffTicketValidationPage from "./pages/staff/StaffTicketValidationPage";
 import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
 
 import "./App.css";
@@ -155,6 +156,7 @@ function App() {
               <Route path="dashboard" element={<StaffDashboardPage />} />
               <Route path="reservations" element={<StaffReservationsPage />} />
               <Route path="counter-payments" element={<StaffCounterPaymentsPage />} />
+              <Route path="ticket-validation" element={<StaffTicketValidationPage />} />
             </Route>
           </Route>
 

@@ -192,3 +192,158 @@ export async function getLoyaltyProgress(req, res) {
     return sendError(res, error, "Failed to get loyalty progress");
   }
 }
+
+
+// Validate a ticket for cinema entry.
+
+export async function validateTicket(req, res) {
+  const client = await pool.connect();
+
+  try {
+    const { ticket_code } = req.body;
+    const userId = req.session.user.user_id;
+
+    if (!ticket_code || typeof ticket_code !== "string") {
+      return res.status(400).json({
+        success: false,
+        status: "INVALID",
+        message: "Please enter a ticket code",
+      });
+    }
+
+    await client.query("BEGIN");
+
+    // Find and lock the ticket to prevent simultaneous validation.
+    const result = await client.query(
+      `
+      SELECT
+        t.ticket_id,
+        t.ticket_code,
+        t.validated_at,
+        b.booking_id,
+        b.status AS booking_status,
+        b.payment_status,
+        m.title AS movie_title,
+        s.start_time,
+        s.end_time,
+        th.name AS theater_name,
+        r.name AS room_name,
+        se.row_number AS seat_row,
+        se.seat_number AS seat_number,
+        ws.space_number AS wheelchair_space_number,
+        EXISTS (
+          SELECT 1
+          FROM payments p
+          WHERE p.booking_id = b.booking_id
+            AND p.payment_status = 'success'
+        ) AS payment_successful
+      FROM tickets t
+      JOIN bookings b
+        ON b.booking_id = t.booking_id
+      JOIN showtime_seat_allocations a
+        ON a.allocation_id = t.allocation_id
+      JOIN showtimes s
+        ON s.showtime_id = a.showtime_id
+      JOIN movies m
+        ON m.movie_id = s.movie_id
+      JOIN rooms r
+        ON r.room_id = a.room_id
+      JOIN theaters th
+        ON th.theater_id = r.theater_id
+      LEFT JOIN seats se
+        ON se.seat_id = a.seat_id
+      LEFT JOIN wheelchair_spaces ws
+        ON ws.wheelchair_space_id = a.wheelchair_space_id
+      WHERE t.ticket_code = $1
+      FOR UPDATE OF t
+      `,
+      [ticket_code.trim()]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        success: false,
+        status: "INVALID",
+        message: "Ticket not found",
+      });
+    }
+
+    const ticket = result.rows[0];
+
+    // Check whether the ticket has already been used.
+    if (ticket.validated_at) {
+      await client.query("ROLLBACK");
+
+      return res.status(409).json({
+        success: false,
+        status: "ALREADY_USED",
+        message: "This ticket has already been used",
+        ticket,
+      });
+    }
+
+    // Only confirmed and fully paid bookings are valid.
+    if (
+      ticket.booking_status !== "confirmed" ||
+      ticket.payment_status !== "paid" ||
+      !ticket.payment_successful
+    ) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        success: false,
+        status: "INVALID",
+        message: "This ticket is not valid for entry",
+      });
+    }
+
+    // Record the validation time and the staff/admin user.
+    const updateResult = await client.query(
+      `
+      UPDATE tickets
+      SET validated_at = NOW(),
+          validated_by = $1
+      WHERE ticket_id = $2
+        AND validated_at IS NULL
+      RETURNING validated_at, validated_by
+      `,
+      [userId, ticket.ticket_id]
+    );
+
+    if (updateResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(409).json({
+        success: false,
+        status: "ALREADY_USED",
+        message: "This ticket has already been used",
+      });
+    }
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      status: "VALID",
+      message: "Ticket validated successfully",
+      ticket: {
+        ...ticket,
+        validated_at: updateResult.rows[0].validated_at,
+        validated_by: updateResult.rows[0].validated_by,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Ticket validation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to validate ticket",
+    });
+  } finally {
+    client.release();
+  }
+}

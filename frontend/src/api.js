@@ -774,6 +774,7 @@ export const getLoyaltyProgress = async () => {
   return handleResponse(response, "Failed to load loyalty progress");
 };
 
+
 // =====================================
 // ADMIN PRICING POLICY MANAGEMENT
 // =====================================
@@ -853,5 +854,31 @@ export const deletePricingPolicy = async (policyId) => {
   );
 
   return handleResponse(response, "Failed to delete pricing policy");
+};
+
+// Validate a ticket for cinema entry (Staff and Admin)
+export const validateTicket = async (ticketCode) => {
+  const response = await fetch(`${BASE_URL}/tickets/validate`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      ticket_code: ticketCode,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error = new Error(data.message || "Failed to validate ticket");
+    error.status = response.status;
+    error.validationStatus = data.status;
+    error.ticket = data.ticket;
+    throw error;
+  }
+
+  return data;
 };
 
