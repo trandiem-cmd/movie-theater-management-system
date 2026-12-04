@@ -36,8 +36,12 @@ import TheaterListPage from "./pages/customer/TheaterListPage";
 import StaffLayout from "./pages/staff/StaffLayout";
 import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
 import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
+import StaffBookingsPage from "./pages/staff/StaffBookingsPage";
 import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
+import StaffTicketValidationPage from "./pages/staff/StaffTicketValidationPage";
+
 import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
+import AdminTicketValidationPage from "./pages/admin/AdminTicketValidationPage";
 
 import "./App.css";
 
@@ -84,9 +88,12 @@ function App() {
           {/* Protected customer pages */}
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/my-tickets" element={<MyTicketsPage />} />
+            
           </Route>
 
+          <Route element={<ProtectedRoute allowedRole="customer" />}>
+            <Route path="/my-tickets" element={<MyTicketsPage />} />
+          </Route>
             {/* Admin pages */}
             <Route element={<ProtectedRoute allowedRole="admin" />}>
               <Route
@@ -106,6 +113,10 @@ function App() {
                 path="/admin/bookings"
                 element={<BookingManagementPage />}
               />
+              <Route
+               path="/admin/ticket-validation"
+               element={<AdminTicketValidationPage />}
+            />
               <Route
                 path="/admin/pricing-policies"
                 element={<PricingPolicyManagementPage />}
@@ -133,12 +144,6 @@ function App() {
               />
             </Route>
 
-            {/* Admin Theater Management */}
-            <Route
-              path="/admin/theaters"
-              element={<TheaterManagementPage />}
-            />
-
            {/* Admin Seat Management */}
           <Route element={<ProtectedRoute allowedRole="admin" />}>
             <Route
@@ -160,7 +165,9 @@ function App() {
             <Route path="/staff" element={<StaffLayout />}>
               <Route path="dashboard" element={<StaffDashboardPage />} />
               <Route path="reservations" element={<StaffReservationsPage />} />
+              <Route path="bookings" element={<StaffBookingsPage />} />
               <Route path="counter-payments" element={<StaffCounterPaymentsPage />} />
+              <Route path="ticket-validation" element={<StaffTicketValidationPage />} />
             </Route>
           </Route>
 

@@ -50,6 +50,10 @@ function AdminSidebar({ onLogout }) {
           <Ticket />
           Bookings
         </NavLink>
+        <NavLink to="/admin/ticket-validation">
+        <Ticket />
+        Ticket Validation
+      </NavLink>
         <NavLink to="/admin/pricing-policies">
           <Tags />
           Pricing Policies

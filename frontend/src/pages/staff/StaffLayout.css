@@ -1,6 +1,7 @@
+
 .staff-layout {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   width: min(
     var(--content-max-width, 1600px),
     calc(100% - 2 * var(--page-padding, 32px))
@@ -33,6 +34,11 @@
   font-family: inherit;
 }
 
+.staff-layout > .admin-sidebar {
+  align-self: stretch;
+  min-height: 85vh;
+}
+
 @media (max-width: 650px) {
   .staff-layout {
     flex-direction: column;
@@ -41,9 +47,10 @@
   .staff-main-content {
     width: 100%;
   }
-}
 
-
-.staff-layout > .admin-sidebar {
-  min-height: 0;
+  .staff-layout > .admin-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+  }
 }

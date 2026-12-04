@@ -119,12 +119,12 @@ function Navbar() {
                   <div className="account-user">
                     {user.full_name}
                   </div>
-                  <Link
+                  {user?.role === "customer" && (<Link
                     to="/my-tickets"
                     onClick={() => setShowMenu(false)}
                   >
                     My Tickets
-                  </Link>
+                  </Link>)}
                   <Link
                     to="/profile"
                     onClick={() => setShowMenu(false)}

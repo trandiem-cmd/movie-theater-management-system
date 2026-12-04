@@ -130,3 +130,6 @@ export async function getAdminBookings(req, res) {
   }
 }
 
+
+// Reuse the same booking query for authorized staff and admins.
+export { getAdminBookings as getBookings };

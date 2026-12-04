@@ -12,8 +12,14 @@ function ProtectedRoute({ allowedRole }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRole && user.role !== allowedRole) {
-    return <Navigate to="/" replace />;
+  if (allowedRole) {
+    const allowedRoles = Array.isArray(allowedRole)
+      ? allowedRole
+      : [allowedRole];
+
+    if (!allowedRoles.includes(user.role)) {
+      return <Navigate to="/" replace />;
+    }
   }
 
   return <Outlet />;
