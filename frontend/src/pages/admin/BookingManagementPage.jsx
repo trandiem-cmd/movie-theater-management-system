@@ -120,6 +120,7 @@ function BookingManagementPage() {
   }
 
   return (
+    <div className="page-container">
     <div className="admin-layout">
       <AdminSidebar onLogout={logout} />
 
@@ -302,6 +303,7 @@ function BookingManagementPage() {
           </div>
         )}
       </main>
+    </div>
     </div>
   );
 }
