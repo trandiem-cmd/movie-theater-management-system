@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock3, MapPin, CalendarDays } from "lucide-react";
 import "./ShowtimePage.css";
 import { Link } from "react-router-dom";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const TIME_ZONE = "Europe/Helsinki";
 
@@ -90,7 +91,7 @@ export default function ShowtimePage({ movieId }) {
         setError("");
 
         const response = await fetch(
-          `/api/movies/${movieId}/showtimes`
+          `${BASE_URL}/movies/${movieId}/showtimes`
         );
 
         const result = await response.json();
