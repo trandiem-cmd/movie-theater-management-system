@@ -10,7 +10,7 @@ import {getTheaters,getTheaterCities,createTheater,updateTheater,deleteTheaterAP
 } from "../../api.js";
 import AdminSidebar from "../../pages/admin/adminSidebar";
 import "./TheaterManagementPage.css";
-
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const PAGE_SIZE = 4;
 
 const emptyTheaterForm = {
@@ -457,9 +457,9 @@ async function deleteRoom(room) {
   // Logout.
   async function handleLogout() {
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch(`${BASE_URL}/auth/logout`, {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       if (response.status === 401) {

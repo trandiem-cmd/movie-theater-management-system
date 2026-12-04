@@ -13,8 +13,8 @@ import {
 
 import "./MovieManagementPage.css";
 import AdminSidebar from "../../pages/admin/adminSidebar";
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const API_URL = `${API_BASE_URL}/admin/movies`;
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_URL = `${BASE_URL}/admin/movies`;
 const PAGE_SIZE = 4;
 
 const emptyForm = {
@@ -240,8 +240,8 @@ function AdminMoviePage() {
 
     try {
       const response = await fetch(
-        `/api/admin/movies/tmdb/search?q=${encodeURIComponent(tmdbSearch.trim())}`,
-        { credentials: "same-origin" }
+        `${API_URL}/tmdb/search?q=${encodeURIComponent(tmdbSearch.trim())}`,
+        { credentials: "include" }
       );
 
       if (response.status === 401) {
@@ -276,8 +276,8 @@ function AdminMoviePage() {
 
     try {
       const response = await fetch(
-        `/api/admin/movies/tmdb/${movie.id}`,
-        { credentials: "same-origin" }
+        `${API_URL}/tmdb/${movie.id}`,
+        { credentials: "include" }
       );
 
       if (response.status === 401) {
@@ -474,9 +474,9 @@ function AdminMoviePage() {
   // Log out using the existing session authentication.
   async function handleLogout() {
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch(`${BASE_URL}/auth/logout`, {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       if (!response.ok) {
