@@ -19,6 +19,12 @@ function Navbar() {
     user?.role === "admin" &&
     location.pathname.startsWith("/admin");
 
+  const isStaffPage =
+    user?.role === "staff" &&
+    location.pathname.startsWith("/staff");
+
+  const isManagementPage = isAdminPage || isStaffPage;
+
   useEffect(() => {
     function handleClickOutside(event) {
       if (
@@ -48,17 +54,25 @@ function Navbar() {
   }
 
   return (
-    <nav className={`navbar ${isAdminPage ? "admin-navbar" : ""}`}>
+   <nav className={`navbar ${isManagementPage ? "admin-navbar" : ""}`}>
       <div className="navbar-inner">
 
         <div className="navbar-left">
           <div className="navbar-logo">
-            <Link to={isAdminPage ? "/admin/movies" : "/"}>
+            <Link
+                to={
+                  isAdminPage
+                    ? "/admin/movies"
+                    : isStaffPage
+                      ? "/staff/dashboard"
+                      : "/"
+                }
+              >
               <img src={logo} alt="RIO Cinema Logo" />
             </Link>
           </div>
 
-          {!isAdminPage && (
+          {!isManagementPage && (
             <div className="nav-links">
               <Link to="/movies">Films</Link>
               <Link to="/theaters">Cinema Showtimes</Link>
@@ -69,7 +83,7 @@ function Navbar() {
 
         <div className="nav-actions">
 
-          {!isAdminPage && (
+         {!isManagementPage && (
             <div className="search-container">
               <input
                 type="text"
@@ -105,13 +119,12 @@ function Navbar() {
                   <div className="account-user">
                     {user.full_name}
                   </div>
-                  
-                  <Link
+                  {user?.role === "customer" && (<Link
                     to="/my-tickets"
                     onClick={() => setShowMenu(false)}
                   >
                     My Tickets
-                  </Link>
+                  </Link>)}
                   <Link
                     to="/profile"
                     onClick={() => setShowMenu(false)}

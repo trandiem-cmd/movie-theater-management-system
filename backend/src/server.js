@@ -20,7 +20,10 @@ import pricingRoutes from "./routes/pricing.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import { cleanupExpiredReservations } from "./scripts/reservationCleanup.js";
+import counterPaymentRoutes from "./routes/counterPayment.routes.js";
+import { cleanupExpiredCounterBookings } from "./controllers/counterPayment.controller.js";
 import ticketRoutes from "./routes/ticket.routes.js";
+
 dotenv.config();
 
 const app = express();
@@ -135,10 +138,13 @@ app.use("/api/pricing", pricingRoutes);
 // Booking
 app.use("/api/bookings", bookingRoutes);
 
+// Counter Payment Management
+app.use("/api/payments/counter", counterPaymentRoutes);
+
 // My Tickets
 app.use("/api/tickets", ticketRoutes);
 
-// Automatic expired reservation cleanup
+// Automatic expired reservation and counter booking cleanup
 let cleanupRunning = false;
 
 async function runReservationCleanup() {
@@ -148,8 +154,9 @@ async function runReservationCleanup() {
 
   try {
     await cleanupExpiredReservations();
+    await cleanupExpiredCounterBookings();
   } catch (error) {
-    console.error("Reservation cleanup failed:", error);
+    console.error("Automatic cleanup failed:", error);
   } finally {
     cleanupRunning = false;
   }

@@ -1,0 +1,343 @@
+/* ========================================
+   OPERATIONAL REPORTS
+======================================== */
+
+.reports-main {
+  min-width: 0;
+  color: #e6e0e0;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* ========================================
+   PAGE HEADING
+======================================== */
+
+.reports-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.reports-page-heading h2 {
+  margin: 0 0 8px;
+  color: #d6a32c;
+  font-size: 23px;
+  font-weight: normal;
+}
+
+.reports-page-heading p {
+  margin: 0;
+  color: #999;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+.reports-refresh-button,
+.create-revenue-report-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #a98200;
+  background: #080808;
+  color: #d6a32c;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.reports-refresh-button:hover:not(:disabled) {
+  background: #332800;
+}
+
+.reports-refresh-button:disabled,
+.create-revenue-report-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.create-revenue-report-button {
+  border-color: #c69a00;
+  background: #c69a00;
+  color: #080808;
+  font-weight: bold;
+}
+
+.create-revenue-report-button:hover:not(:disabled) {
+  background: #e0b52e;
+}
+
+/* ========================================
+   SUMMARY CARDS
+======================================== */
+
+.reports-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.report-summary-card {
+  min-height: 100px;
+  padding: 18px;
+  border: 1px solid #a98200;
+  border-radius: 8px;
+  background: linear-gradient(#171717, #050505);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.report-summary-card span {
+  color: #d6a32c;
+  font-size: 14px;
+}
+
+.report-summary-card strong {
+  color: #e6e0e0;
+  font-size: 25px;
+  font-weight: normal;
+}
+
+/* ========================================
+   REPORT SECTIONS
+======================================== */
+
+.reports-section {
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 20px;
+  border: 1px solid #a98200;
+  border-radius: 8px;
+  background: linear-gradient(#171717, #050505);
+  box-sizing: border-box;
+}
+
+.reports-section h2 {
+  margin: 0 0 18px;
+  color: #d6a32c;
+  font-size: 19px;
+  font-weight: normal;
+}
+
+.reports-empty-message {
+  margin: 0;
+  padding: 15px 0;
+  color: #999;
+  font-size: 14px;
+}
+
+/* ========================================
+   REVENUE DATE FILTERS
+======================================== */
+
+.revenue-report-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 18px;
+  padding: 15px;
+  border: 1px solid #765b00;
+  border-radius: 7px;
+  background: #080808;
+}
+
+.revenue-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.revenue-date-field label {
+  color: #e5e0e0;
+  font-size: 14px;
+}
+
+.revenue-date-field input {
+  height: 39px;
+  min-width: 175px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #a98200;
+  border-radius: 20px;
+  outline: none;
+  background: linear-gradient(#222, #080808);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.revenue-date-field input:focus {
+  border-color: #e2b83f;
+  box-shadow: 0 0 5px #a98200;
+}
+
+.revenue-period-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin: 15px 0;
+  padding: 14px;
+  border: 1px solid #765b00;
+  border-radius: 6px;
+  background: #080808;
+}
+
+.revenue-period-total span {
+  color: #d6a32c;
+  font-size: 14px;
+}
+
+.revenue-period-total strong {
+  color: #e6e0e0;
+  font-size: 21px;
+}
+
+/* ========================================
+   TABLES
+======================================== */
+
+.reports-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #765b00;
+  border-radius: 6px;
+}
+
+.reports-table {
+  width: 100%;
+  min-width: 550px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reports-table th,
+.reports-table td {
+  padding: 13px 11px;
+  border-bottom: 1px solid #765b00;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.reports-table th {
+  color: #d6a32c;
+  background: #111;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.reports-table td {
+  color: #ddd;
+}
+
+.reports-table tbody tr:hover {
+  background: #17130a;
+}
+
+.reports-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ========================================
+   PAGINATION
+======================================== */
+
+.reports-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  color: #d6a32c;
+}
+
+.reports-pagination button {
+  min-width: 75px;
+  height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #a98200;
+  background: #080808;
+  color: #d6a32c;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.reports-pagination button:hover:not(:disabled) {
+  background: #332800;
+}
+
+.reports-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.reports-pagination span {
+  color: #ddd;
+  font-size: 13px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+  .reports-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .reports-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reports-refresh-button {
+    align-self: flex-start;
+  }
+
+  .reports-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-section {
+    padding: 15px;
+  }
+
+  .revenue-report-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .revenue-date-field input,
+  .create-revenue-report-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .revenue-period-total {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reports-pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}

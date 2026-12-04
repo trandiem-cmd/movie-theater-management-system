@@ -403,7 +403,53 @@ export const getAdminShowtimes = async () => {
   return handleResponse(response, "Failed to load showtimes");
 };
 
+// Admin Reports
 
+// Get revenue report, optionally filtered by date range
+export const getAdminRevenueReport = async (from = "", to = "") => {
+  const params = new URLSearchParams();
+
+  if (from) {
+    params.append("from", from);
+  }
+
+  if (to) {
+    params.append("to", to);
+  }
+
+  const queryString = params.toString();
+  const url = `${BASE_URL}/admin/reports/revenue${
+    queryString ? `?${queryString}` : ""
+  }`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load revenue report");
+};
+
+
+// Get booking report
+export const getAdminBookingReport = async () => {
+  const response = await fetch(`${BASE_URL}/admin/reports/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load booking report");
+};
+
+// Get occupancy report
+export const getAdminOccupancyReport = async () => {
+  const response = await fetch(`${BASE_URL}/admin/reports/occupancy`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load occupancy report");
+};
 
 // Movies
 // Theaters
@@ -564,6 +610,25 @@ export const updateReservation = async ({
 };
 
 
+// Retrieve all reservations for authorized staff and admins.
+export const getReservations = async () => {
+  const response = await fetch(`${BASE_URL}/reservations`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to load reservations"
+    );
+  }
+
+  return data;
+};
+
+
 // Retrieve reservation details
 export const getReservation = async (reservationId) => {
   const response = await fetch(
@@ -624,6 +689,70 @@ export const createBooking = async ({
   return handleResponse(response, "Failed to create booking");
 };
 
+
+// Get confirmed bookings for Staff and Admin.
+export const getBookings = async () => {
+  const response = await fetch(`${BASE_URL}/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load bookings");
+};
+
+// Admin Bookings
+
+// Get all admin bookings
+export const getAdminBookings = async () => {
+  const response = await fetch(`${BASE_URL}/admin/bookings`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load admin bookings");
+};
+
+// Get counter payments for Staff and Admin.
+export async function getCounterPayments() {
+  const response = await fetch(`${BASE_URL}/payments/counter`, {
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to load counter payments");
+  }
+
+  return data;
+}
+
+// Confirm a counter payment.
+export async function confirmCounterPayment(bookingId, receivedAmount) {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/confirm`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        confirmationMethod: "COUNTER",
+        receivedAmount,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to confirm counter payment");
+  }
+
+  return data;
+}
+
 /* My Tickets */
 
 // Get upcoming tickets
@@ -655,3 +784,112 @@ export const getLoyaltyProgress = async () => {
 
   return handleResponse(response, "Failed to load loyalty progress");
 };
+
+
+// =====================================
+// ADMIN PRICING POLICY MANAGEMENT
+// =====================================
+
+// Get all pricing policies
+export const getPricingPolicies = async () => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load pricing policies");
+};
+
+// Create pricing policy
+export const createPricingPolicy = async (policyData) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(policyData),
+    }
+  );
+
+  return handleResponse(response, "Failed to create pricing policy");
+};
+
+// Update pricing policy
+export const updatePricingPolicy = async (policyId, policyData) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}`,
+    {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(policyData),
+    }
+  );
+
+  return handleResponse(response, "Failed to update pricing policy");
+};
+
+// Activate or deactivate pricing policy
+export const updatePricingPolicyStatus = async (policyId, isActive) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}/status`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    }
+  );
+
+  return handleResponse(response, "Failed to update pricing policy status");
+};
+
+// Delete pricing policy
+export const deletePricingPolicy = async (policyId) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/pricing-policies/${policyId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to delete pricing policy");
+};
+
+// Validate a ticket for cinema entry (Staff and Admin)
+export const validateTicket = async (ticketCode) => {
+  const response = await fetch(`${BASE_URL}/tickets/validate`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      ticket_code: ticketCode,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error = new Error(data.message || "Failed to validate ticket");
+    error.status = response.status;
+    error.validationStatus = data.status;
+    error.ticket = data.ticket;
+    throw error;
+  }
+
+  return data;
+};
+

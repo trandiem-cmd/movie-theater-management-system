@@ -1,0 +1,56 @@
+
+.staff-layout {
+  display: flex;
+  align-items: stretch;
+  width: min(
+    var(--content-max-width, 1600px),
+    calc(100% - 2 * var(--page-padding, 32px))
+  );
+  margin: 0 auto;
+  padding-top: 32px;
+  padding-bottom: 32px;
+  gap: 24px;
+  min-height: 85vh;
+  background: #050505;
+  color: #f3eee3;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.staff-layout,
+.staff-layout * {
+  box-sizing: border-box;
+}
+
+.staff-main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.staff-layout button,
+.staff-layout input,
+.staff-layout select,
+.staff-layout textarea {
+  font-family: inherit;
+}
+
+.staff-layout > .admin-sidebar {
+  align-self: stretch;
+  min-height: 85vh;
+}
+
+@media (max-width: 650px) {
+  .staff-layout {
+    flex-direction: column;
+  }
+
+  .staff-main-content {
+    width: 100%;
+  }
+
+  .staff-layout > .admin-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+  }
+}
