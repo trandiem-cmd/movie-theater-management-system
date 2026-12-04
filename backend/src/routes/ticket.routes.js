@@ -7,6 +7,7 @@ import {
   getTicketHistory,
   getLoyaltyProgress,
   validateTicket,
+  getValidatedTicketsToday,
 } from "../controllers/ticket.controller.js";
 
 const router = express.Router();
@@ -20,5 +21,12 @@ router.get("/loyalty", getLoyaltyProgress);
 
 // Validate tickets - Staff and Admin only
 router.post("/validate", requireRole("staff", "admin"), validateTicket);
+
+// Get today's validated ticket count - Staff and Admin only
+router.get(
+  "/validated-today",
+  requireRole("staff", "admin"),
+  getValidatedTicketsToday
+);
 
 export default router;

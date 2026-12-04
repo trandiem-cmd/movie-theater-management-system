@@ -9,12 +9,17 @@ import {
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
-import { getReservations, getCounterPayments } from "../../api";
+import {
+  getReservations,
+  getCounterPayments,
+  getValidatedTicketsToday,
+} from "../../api";
 import "./StaffDashboardPage.css";
 
 function StaffDashboardPage() {
   const [pendingPayments, setPendingPayments] = useState(null);
   const [activeReservations, setActiveReservations] = useState(null);
+  const [validatedTicketsToday, setValidatedTicketsToday] = useState(null);
   const [error, setError] = useState("");
 
   // Load real dashboard statistics.
@@ -28,9 +33,10 @@ function StaffDashboardPage() {
       requestRunning = true;
 
       try {
-        const [reservations, payments] = await Promise.allSettled([
+        const [reservations, payments, validatedTickets] = await Promise.allSettled([
           getReservations(),
           getCounterPayments(),
+          getValidatedTicketsToday(),
         ]);
 
         if (cancelled) return;
@@ -55,9 +61,16 @@ function StaffDashboardPage() {
           setPendingPayments(null);
         }
 
+        if (validatedTickets.status === "fulfilled") {
+          setValidatedTicketsToday(validatedTickets.value.count);
+        } else {
+           setValidatedTicketsToday(null);
+        }
+
         if (
           reservations.status === "rejected" ||
-          payments.status === "rejected"
+          payments.status === "rejected" ||
+          validatedTickets.status === "rejected"
         ) {
           setError("Some dashboard statistics could not be loaded.");
         } else {
@@ -115,8 +128,8 @@ function StaffDashboardPage() {
         <div className="staff-stat-card">
           <TicketCheck />
           <h3>Validated Tickets Today</h3>
-          <h2>—</h2>
-          <p>Awaiting ticket validation integration</p>
+          <h2>{validatedTicketsToday ?? "—"}</h2>
+          <p>Tickets validated today</p>
         </div>
       </div>
 

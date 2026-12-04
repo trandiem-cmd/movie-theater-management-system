@@ -893,3 +893,19 @@ export const validateTicket = async (ticketCode) => {
   return data;
 };
 
+// Get today's validated ticket count
+export const getValidatedTicketsToday = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/validated-today`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to load validated tickets");
+  }
+
+  return data;
+};
+

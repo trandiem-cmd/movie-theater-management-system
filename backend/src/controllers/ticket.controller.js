@@ -347,3 +347,26 @@ export async function validateTicket(req, res) {
     client.release();
   }
 }
+
+// Get the number of tickets validated today.
+export async function getValidatedTicketsToday(req, res) {
+  try {
+    const result = await pool.query(`
+      SELECT COUNT(*)::integer AS total
+      FROM tickets
+      WHERE validated_at >= CURRENT_DATE
+        AND validated_at < CURRENT_DATE + INTERVAL '1 day'
+    `);
+
+    return res.json({
+      success: true,
+      count: result.rows[0].total,
+    });
+  } catch (error) {
+    return sendError(
+      res,
+      error,
+      "Failed to get validated tickets today"
+    );
+  }
+}
