@@ -14,7 +14,7 @@ const router = express.Router();
 // All ticket routes require authentication
 router.use(requireAuth);
 
-router.get("/my-tickets", getMyTickets);
+router.get("/my-tickets", requireRole("customer"),getMyTickets);
 router.get("/history", getTicketHistory);
 router.get("/loyalty", getLoyaltyProgress);
 

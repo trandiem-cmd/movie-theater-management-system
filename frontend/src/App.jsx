@@ -88,9 +88,12 @@ function App() {
           {/* Protected customer pages */}
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/my-tickets" element={<MyTicketsPage />} />
+            
           </Route>
 
+          <Route element={<ProtectedRoute allowedRole="customer" />}>
+            <Route path="/my-tickets" element={<MyTicketsPage />} />
+          </Route>
             {/* Admin pages */}
             <Route element={<ProtectedRoute allowedRole="admin" />}>
               <Route
