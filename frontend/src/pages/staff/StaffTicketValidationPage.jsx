@@ -252,17 +252,18 @@ function StaffTicketValidationPage() {
   return (
     <div className="staff-ticket-validation">
 
-      {/* Page Header */}
-      <div className="ticket-validation-header">
-        <ScanLine size={30} />
+    {/* Page Header */}
+<div className="ticket-validation-header">
+  <div className="ticket-validation-title-row">
+    <ScanLine size={34} />
+    <h1>Ticket Validation</h1>
+  </div>
 
-        <div>
-          <h1>Ticket Validation</h1>
-          <p>
-            Scan a customer's ticket QR code or enter the ticket code manually.
-          </p>
-        </div>
-      </div>
+  <p>
+    Scan a customer's ticket QR code or enter the ticket code manually.
+  </p>
+</div>
+      
 
       {/* Option 1: Main QR Scanner */}
       <div className="ticket-validation-method">

@@ -490,23 +490,46 @@ function AdminMoviePage() {
     }
   }
 
-  return (
-    <div className="admin-page">
-      <div className="page-container">
-        <div className="header-title">
-          Movie management
-        </div>
-      {/* Main layout */}
+  
+return (
+  <div className="admin-page">
+    <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={handleLogout} />
 
-        {/* Main content */}
-        <main className="admin-main">
+      <main className="admin-main">
+ 
+<div className="admin-page-header">
+  <div className="admin-page-heading">
+    <div className="admin-page-heading-title">
+      <Clapperboard size={34} />
+      <h1>Movie Management</h1>
+    </div>
+
+    <p>
+      Manage movies, movie details, and their availability in RIO Cinema.
+    </p>
+  </div>
+
+  {!showForm && (
+    <div className="admin-page-header-actions">
+      <button
+        className="add-movie-button"
+        onClick={openAddForm}
+      >
+        <Plus size={18} />
+        Add Movies
+      </button>
+    </div>
+  )}
+</div>
+
           {error && (
             <p className="empty-message" role="alert">
               {error}
             </p>
           )}
+
 
           {success && (
             <p className="empty-message" role="status">
@@ -811,15 +834,7 @@ function AdminMoviePage() {
           ) : (
             /* Movie Management List */
             <>
-              <div className="page-actions">
-                <button
-                  className="add-movie-button"
-                  onClick={openAddForm}
-                >
-                  <Plus size={18} />
-                  Add Movies
-                </button>
-              </div>
+             
 
               {/* Summary cards */}
               <section className="summary-cards">

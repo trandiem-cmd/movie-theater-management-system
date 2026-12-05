@@ -99,9 +99,14 @@ function StaffDashboardPage() {
   return (
     <div className="staff-dashboard">
       <h1>Staff Dashboard</h1>
-      <p className="staff-dashboard-subtitle">
-        Manage daily cinema operations and customer bookings.
-      </p>
+
+<p className="staff-dashboard-subtitle">
+  Welcome back, riostaff
+</p>
+
+<p className="staff-dashboard-description">
+  Manage daily cinema operations and customer bookings.
+</p>
 
       {error && (
         <p className="staff-dashboard-error" role="alert">

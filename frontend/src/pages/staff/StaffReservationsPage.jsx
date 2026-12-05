@@ -14,7 +14,6 @@ import { formatDate } from "../../utils/date";
 import "./StaffReservationsPage.css";
 
 const PAGE_SIZE = 10;
-const REFRESH_INTERVAL = 30000;
 
 // Format the showtime date for the date filter.
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -32,6 +31,64 @@ function getLocalDate(value) {
   const day = parts.find((part) => part.type === "day").value;
 
   return `${year}-${month}-${day}`;
+}
+
+// Add or subtract days from a date.
+function addDaysToDateKey(dateKey, days) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+}
+
+// Get the first and last day of a previous calendar month.
+function getMonthDateRange(monthOffset) {
+  const today = getLocalDate(new Date());
+  const [year, month] = today.split("-").map(Number);
+
+  const firstDay = new Date(
+    Date.UTC(year, month - 1 + monthOffset, 1)
+  );
+
+  const lastDay = new Date(
+    Date.UTC(year, month + monthOffset, 0)
+  );
+
+  return {
+    start: firstDay.toISOString().slice(0, 10),
+    end: lastDay.toISOString().slice(0, 10),
+  };
+}
+
+// Get the selected date range.
+function getDateRange(filter, customStartDate, customEndDate) {
+  const today = getLocalDate(new Date());
+
+  if (filter === "90days") {
+    return {
+      start: addDaysToDateKey(today, -89),
+      end: today,
+    };
+  }
+
+  if (filter === "previousMonth") {
+    return getMonthDateRange(-1);
+  }
+
+  if (filter === "twoMonthsAgo") {
+    return getMonthDateRange(-2);
+  }
+
+  if (filter === "custom") {
+    return {
+      start: customStartDate,
+      end: customEndDate,
+    };
+  }
+
+  return null;
 }
 
 // Format regular seats and wheelchair spaces.
@@ -52,9 +109,13 @@ function StaffReservationsPage() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
 
+  // Date filters
+  const [dateFilter, setDateFilter] = useState("90days");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+
+  const [selectedId, setSelectedId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -62,7 +123,7 @@ function StaffReservationsPage() {
   const [cancelError, setCancelError] = useState("");
   const [cancelSuccess, setCancelSuccess] = useState("");
 
-  // Retrieve reservations and refresh them every 30 seconds.
+  // Load reservations initially and when manually refreshed.
   useEffect(() => {
     if (showConfirmation || cancelling) {
       setRefreshing(false);
@@ -70,15 +131,9 @@ function StaffReservationsPage() {
     }
 
     let cancelled = false;
-    let requestRunning = false;
-    let hasData = lastUpdated !== null;
 
     async function loadReservations() {
-      if (requestRunning) return;
-
-      requestRunning = true;
-
-      if (hasData) {
+      if (lastUpdated) {
         setRefreshing(true);
       } else {
         setLoading(true);
@@ -92,11 +147,10 @@ function StaffReservationsPage() {
           setLastUpdated(new Date());
           setError("");
           setRefreshError("");
-          hasData = true;
         }
       } catch (error) {
         if (!cancelled) {
-          if (hasData) {
+          if (lastUpdated) {
             setRefreshError(
               "Could not refresh reservations. Displaying last loaded data."
             );
@@ -107,8 +161,6 @@ function StaffReservationsPage() {
           }
         }
       } finally {
-        requestRunning = false;
-
         if (!cancelled) {
           setLoading(false);
           setRefreshing(false);
@@ -118,14 +170,8 @@ function StaffReservationsPage() {
 
     loadReservations();
 
-    const interval = setInterval(
-      loadReservations,
-      REFRESH_INTERVAL
-    );
-
     return () => {
       cancelled = true;
-      clearInterval(interval);
     };
   }, [refreshKey, showConfirmation, cancelling]);
 
@@ -134,27 +180,50 @@ function StaffReservationsPage() {
     (reservation) => reservation.id === selectedId
   );
 
-  const filteredReservations = reservations.filter((reservation) => {
-    const searchText = search.trim().toLowerCase();
+  // Get the currently selected date range.
+  const dateRange = getDateRange(
+    dateFilter,
+    customStartDate,
+    customEndDate
+  );
 
-    const matchesSearch =
-      String(reservation.id).includes(searchText) ||
-      reservation.movie.toLowerCase().includes(searchText) ||
-      reservation.customer.toLowerCase().includes(searchText) ||
-      (reservation.customerEmail || "")
-        .toLowerCase()
-        .includes(searchText);
+  // First filter reservations by showtime date.
+  const dateFilteredReservations = reservations.filter((reservation) => {
+    if (!dateRange) return true;
 
-    const matchesStatus =
-      statusFilter === "all" ||
-      reservation.status === statusFilter;
+    const reservationDate = getLocalDate(reservation.showtime);
 
-    const matchesDate =
-      !dateFilter ||
-      getLocalDate(reservation.showtime) === dateFilter;
+    if (dateRange.start && reservationDate < dateRange.start) {
+      return false;
+    }
 
-    return matchesSearch && matchesStatus && matchesDate;
+    if (dateRange.end && reservationDate > dateRange.end) {
+      return false;
+    }
+
+    return true;
   });
+
+  // Apply search and status filters.
+  const filteredReservations = dateFilteredReservations.filter(
+    (reservation) => {
+      const searchText = search.trim().toLowerCase();
+
+      const matchesSearch =
+        String(reservation.id).includes(searchText) ||
+        reservation.movie.toLowerCase().includes(searchText) ||
+        reservation.customer.toLowerCase().includes(searchText) ||
+        (reservation.customerEmail || "")
+          .toLowerCase()
+          .includes(searchText);
+
+      const matchesStatus =
+        statusFilter === "all" ||
+        reservation.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    }
+  );
 
   // Pagination is applied after search and filtering.
   const totalPages = Math.max(
@@ -163,7 +232,6 @@ function StaffReservationsPage() {
   );
 
   const activePage = Math.min(currentPage, totalPages);
-
   const startIndex = (activePage - 1) * PAGE_SIZE;
 
   const paginatedReservations = filteredReservations.slice(
@@ -266,7 +334,9 @@ function StaffReservationsPage() {
       <div className="staff-stat-grid">
         <div className="staff-stat-card">
           <h3>Total Reservations</h3>
-          <h2>{loading || error ? "—" : reservations.length}</h2>
+          <h2>
+            {loading || error ? "—" : dateFilteredReservations.length}
+          </h2>
         </div>
 
         <div className="staff-stat-card">
@@ -274,7 +344,7 @@ function StaffReservationsPage() {
           <h2>
             {loading || error
               ? "—"
-              : reservations.filter(
+              : dateFilteredReservations.filter(
                   (reservation) => reservation.status === "active"
                 ).length}
           </h2>
@@ -285,14 +355,92 @@ function StaffReservationsPage() {
           <h2>
             {loading || error
               ? "—"
-              : reservations.filter(
+              : dateFilteredReservations.filter(
                   (reservation) => reservation.status === "expired"
                 ).length}
           </h2>
         </div>
       </div>
 
-      {/* Reservation filters */}
+      {/* Date filters - first row, matching Booking Management */}
+      <div className="staff-reservation-date-filter">
+        <button
+          type="button"
+          className={dateFilter === "90days" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("90days");
+            setCurrentPage(1);
+          }}
+        >
+          Past 90 Days
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "previousMonth" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("previousMonth");
+            setCurrentPage(1);
+          }}
+        >
+          Previous Month
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "twoMonthsAgo" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("twoMonthsAgo");
+            setCurrentPage(1);
+          }}
+        >
+          Two Months Ago
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "custom" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("custom");
+            setCurrentPage(1);
+          }}
+        >
+          Custom Date
+        </button>
+      </div>
+
+      {/* Custom date range inputs */}
+      {dateFilter === "custom" && (
+        <div className="staff-reservation-custom-date">
+          <label>
+            From
+            <input
+              type="date"
+              value={customStartDate}
+              max={customEndDate || undefined}
+              onChange={(e) => {
+                setCustomStartDate(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </label>
+
+          <label>
+            To
+            <input
+              type="date"
+              value={customEndDate}
+              min={customStartDate || undefined}
+              onChange={(e) => {
+                setCustomEndDate(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      {/* Search, status and manual refresh - second row */}
       <div className="staff-reservation-filters">
         <div className="staff-reservation-search">
           <Search size={20} />
@@ -324,16 +472,6 @@ function StaffReservationsPage() {
           <option value="converted">Converted</option>
         </select>
 
-        <input
-          type="date"
-          aria-label="Filter by showtime date"
-          value={dateFilter}
-          onChange={(e) => {
-            setDateFilter(e.target.value);
-            setCurrentPage(1);
-          }}
-        />
-
         <button
           className="staff-reservation-view"
           onClick={handleRefresh}
@@ -349,15 +487,9 @@ function StaffReservationsPage() {
         </button>
       </div>
 
-      {/* Automatic refresh information */}
+      {/* Last updated information */}
       {lastUpdated && (
         <div className="staff-reservation-refresh-info">
-          <span>
-            {showConfirmation || cancelling
-              ? "Auto-refresh paused"
-              : "Auto-refresh every 30 seconds"}
-          </span>
-
           <span>
             Last updated: {formatDate(lastUpdated)}
           </span>

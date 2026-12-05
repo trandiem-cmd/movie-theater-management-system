@@ -1,39 +1,82 @@
+
 /* ========================================
    OPERATIONAL REPORTS
 ======================================== */
 
 .reports-main {
+  flex: 1;
   min-width: 0;
+  padding: 30px;
+  box-sizing: border-box;
   color: #e6e0e0;
-  font-family: Georgia, "Times New Roman", serif;
+  background: #000;
 }
 
 /* ========================================
    PAGE HEADING
 ======================================== */
 
+/* PAGE HEADING */
+
 .reports-page-heading {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 25px;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+  margin-bottom: 30px;
 }
 
-.reports-page-heading h2 {
-  margin: 0 0 8px;
+.reports-heading-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.reports-heading-title svg {
+  flex-shrink: 0;
   color: #d6a32c;
-  font-size: 23px;
+}
+
+.reports-heading-title h1 {
+  margin: 0;
+  color: #d6a32c;
+  font-size: 38px;
   font-weight: normal;
 }
 
-.reports-page-heading p {
+.reports-heading-left p {
   margin: 0;
-  color: #999;
-  font-size: 14px;
+  color: #bdbdbd;
+  font-size: 15px;
   line-height: 1.5;
 }
 
+.reports-refresh-button {
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+@media (max-width: 600px) {
+  .reports-page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reports-heading-title h1 {
+    font-size: 27px;
+  }
+
+  .reports-heading-left p {
+    font-size: 15px;
+  }
+}
 /* ========================================
    BUTTONS
 ======================================== */
@@ -50,6 +93,7 @@
   background: #080808;
   color: #d6a32c;
   font-family: inherit;
+   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
   transition: background 0.2s ease;
@@ -407,5 +451,61 @@
   .reports-pagination {
     justify-content: center;
     flex-wrap: wrap;
+  }
+}
+.reports-main {
+  padding: 16px;
+}
+
+.reports-page-heading {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.reports-refresh-button {
+  align-self: flex-start;
+}
+/* Reports page heading */
+.reports-main .reports-page-heading {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: flex-end !important;
+  width: 100%;
+  gap: 20px;
+  margin-bottom: 38px;
+}
+
+/* Heading and subtitle */
+.reports-main .reports-heading-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports-main .reports-heading-left h1 {
+  font-size: 33px;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+
+/* Refresh button aligned with subtitle */
+.reports-main .reports-refresh-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin: 0 0 3px auto;
+  width: auto;
+}
+
+@media (max-width: 600px) {
+  .reports-main .reports-page-heading {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px;
+  }
+
+  .reports-main .reports-refresh-button {
+    align-self: flex-start;
+    margin: 0;
   }
 }

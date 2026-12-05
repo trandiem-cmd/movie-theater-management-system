@@ -10,6 +10,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import AdminSidebar from "./adminSidebar";
 import "./PricingPolicyManagementPage.css";
+import { Tags } from "lucide-react";
 
 const emptyForm = {
   name: "",
@@ -226,23 +227,23 @@ function PricingPolicyManagementPage() {
 
 
   return (
-    <div className="admin-page">
-      <div className="page-container">
-        <div className="header-title">
-          Pricing Policy Management
-        </div>
-
-        <div className="admin-layout">
+  <div className="admin-page">
+    <div className="page-container">
+      <div className="admin-layout">
           <AdminSidebar onLogout={logout} />
 
           <main className="admin-main pricing-policy-main">
             <div className="pricing-page-heading">
-              <div>
-                <h2>Pricing Policies</h2>
-                <p>
-                  Create and manage discounts and surcharges for cinema bookings.
-                </p>
-              </div>
+              <div className="pricing-page-heading-content">
+  <div className="pricing-page-heading-title">
+    <Tags size={34} />
+    <h2>Pricing Policies</h2>
+  </div>
+
+  <p>
+    Create and manage discounts and surcharges for cinema bookings.
+  </p>
+</div>
 
               <button
                 type="button"

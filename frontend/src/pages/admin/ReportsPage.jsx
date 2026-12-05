@@ -8,7 +8,7 @@ import {
   getTheaterRooms,
   getAdminRevenueShowtimes,
 } from "../../api.js";
-
+import { ChartColumn } from "lucide-react";
 import AdminSidebar from "./adminSidebar.jsx";
 import "./ReportsPage.css";
 
@@ -226,23 +226,26 @@ setRevenueReportMessage(
   return (
     <div className="admin-page">
       <div className="page-container">
-        <div className="header-title">
-          Operational Reports
-        </div>
+        
 
         <div className="admin-layout">
           <AdminSidebar />
 
           <main className="admin-main reports-main">
-            <div className="reports-page-heading">
-              <div>
-                <h2>Operational Reports</h2>
+               <div className="reports-page-heading">
+              <div className="reports-heading-left">
+                <div className="reports-heading-title">
+                  <ChartColumn size={38} />
+                  <h1>Operational Reports</h1>
+                </div>
+
                 <p>
                   Review revenue, bookings, and seat occupancy.
                 </p>
               </div>
 
               <button
+                type="button"
                 className="reports-refresh-button"
                 onClick={loadReports}
                 disabled={loading}
@@ -250,7 +253,6 @@ setRevenueReportMessage(
                 {loading ? "Refreshing..." : "Refresh Reports"}
               </button>
             </div>
-
             {error && (
               <p className="empty-message admin-feedback error" role="alert">
                 {error}

@@ -42,6 +42,7 @@ import StaffTicketValidationPage from "./pages/staff/StaffTicketValidationPage";
 
 import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
 import AdminTicketValidationPage from "./pages/admin/AdminTicketValidationPage";
+import AdminReservationsPage from "./pages/admin/AdminReservationsPage";
 
 import "./App.css";
 
@@ -108,6 +109,10 @@ function App() {
               <Route
                 path="/admin/reports"
                 element={<ReportsPage />}
+              />
+              <Route
+                path="/admin/reservations"
+                element={<AdminReservationsPage />}
               />
               <Route
                 path="/admin/bookings"

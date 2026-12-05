@@ -37,12 +37,16 @@
 .staff-layout > .admin-sidebar {
   align-self: stretch;
   min-height: 85vh;
+  margin-top: -32px;
 }
 
 @media (max-width: 650px) {
   .staff-layout {
     flex-direction: column;
   }
+  .staff-layout > .admin-sidebar {
+  margin-top: 0;
+}
 
   .staff-main-content {
     width: 100%;

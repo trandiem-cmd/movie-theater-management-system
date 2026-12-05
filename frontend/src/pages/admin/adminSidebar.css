@@ -65,3 +65,31 @@
 .logout-button:hover {
   background: #82171b;
 }
+
+/* Main Menu typography – match Admin Seats page */
+.admin-sidebar,
+.admin-sidebar h2,
+.admin-sidebar .sidebar-links,
+.admin-sidebar .sidebar-links a,
+.admin-sidebar .logout-button {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.admin-sidebar h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.admin-sidebar .sidebar-links a {
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.admin-sidebar .sidebar-links a.active {
+  font-weight: 600;
+}
+
+.admin-sidebar .logout-button {
+  font-size: 17px;
+  font-weight: 500;
+}

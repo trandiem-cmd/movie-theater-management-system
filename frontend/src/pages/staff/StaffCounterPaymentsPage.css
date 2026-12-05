@@ -344,3 +344,8 @@
     flex-direction: column;
   }
 }
+
+/* Keep counter payment columns readable on smaller screens */
+.staff-counter-payments .staff-reservation-table {
+  min-width: 900px;
+}
