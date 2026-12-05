@@ -449,6 +449,13 @@ useEffect(() => {
       setError("Ticket selection could not be found.");
       return;
     }
+    if (
+      !Array.isArray(ticketSelection.ticketAssignments) ||
+      ticketSelection.ticketAssignments.length === 0
+    ) {
+      setError("Ticket assignments could not be found.");
+      return;
+    }
 
     // Validate Booking type.
     if (!["buy_now", "reserve"].includes(bookingType)) {
@@ -472,16 +479,19 @@ useEffect(() => {
     try {
       // Create Booking through Backend.
       const result = await createBooking({
-        reservationId: reservation.reservationId,
-        bookingType,
-        customerEmail:
-          reservation.customerEmail || currentUser?.email,
-        tickets: {
-          regular: Number(ticketSelection.tickets.regular),
-          child: Number(ticketSelection.tickets.child),
-          wheelchair: Number(ticketSelection.tickets.wheelchair),
-        },
-      });
+      reservationId: reservation.reservationId,
+      bookingType,
+      customerEmail:
+        reservation.customerEmail || currentUser?.email,
+
+      tickets: {
+        regular: Number(ticketSelection.tickets.regular),
+        child: Number(ticketSelection.tickets.child),
+        wheelchair: Number(ticketSelection.tickets.wheelchair),
+      },
+
+      ticketAssignments: ticketSelection.ticketAssignments,
+    });
 
       // Validate Backend response.
       if (!result?.success || !result?.data) {

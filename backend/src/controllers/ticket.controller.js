@@ -19,6 +19,7 @@ export async function getMyTickets(req, res) {
       SELECT DISTINCT
         t.ticket_id,
         t.ticket_code,
+        t.ticket_type,
         t.created_at AS issued_at,
         m.movie_id,
         m.title AS movie_title,
@@ -89,6 +90,7 @@ export async function getTicketHistory(req, res) {
       SELECT DISTINCT
         t.ticket_id,
         t.ticket_code,
+        t.ticket_type,
         t.created_at AS issued_at,
         m.movie_id,
         m.title AS movie_title,
@@ -375,6 +377,7 @@ export async function getMyPendingBookings(req, res) {
 
         a.allocation_id,
         a.final_price,
+        a.ticket_type,
 
         se.row_number AS seat_row,
         se.seat_number AS seat_number,
@@ -458,6 +461,7 @@ export async function getMyPendingBookings(req, res) {
         seat_row: row.seat_row,
         seat_number: row.seat_number,
         wheelchair_space_number: row.wheelchair_space_number,
+        ticket_type: row.ticket_type,
       });
     }
 

@@ -670,6 +670,7 @@ export const createBooking = async ({
   reservationId,
   bookingType,
   tickets,
+  ticketAssignments,
   customerEmail,
 }) => {
   const response = await fetch(`${BASE_URL}/bookings`, {
@@ -682,6 +683,7 @@ export const createBooking = async ({
       reservationId,
       bookingType,
       tickets,
+      ticketAssignments,
       customerEmail,
     }),
   });

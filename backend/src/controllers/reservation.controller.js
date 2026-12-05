@@ -30,6 +30,16 @@ function ownsReservation(req, reservation) {
     )
   );
 }
+// Allow authorized staff and admins to manage reservations.
+  function canManageReservation(req, reservation) {
+    const role = req.session?.user?.role;
+
+    return (
+      role === "staff" ||
+      role === "admin" ||
+      ownsReservation(req, reservation)
+    );
+}
 
 // POST /api/reservations
 export async function createReservation(req, res) {
@@ -792,16 +802,6 @@ export async function cancelReservation(req, res) {
       return sendError(res, 403, "Access denied");
     }
 
-    // Allow authorized staff and admins to manage reservations.
-      function canManageReservation(req, reservation) {
-        const role = req.session?.user?.role;
-
-        return (
-          role === "staff" ||
-          role === "admin" ||
-          ownsReservation(req, reservation)
-        );
-    }
 
     // Prevent cancellation of converted reservations
     if (reservation.status === "converted") {
