@@ -406,18 +406,23 @@ export const getAdminShowtimes = async () => {
 // Admin Reports
 
 // Get revenue report, optionally filtered by date range
-export const getAdminRevenueReport = async (from = "", to = "") => {
+export const getAdminRevenueReport = async (
+  from = "",
+  to = "",
+  theaterId = "",
+  roomId = "",
+  showtimeId = ""
+) => {
   const params = new URLSearchParams();
 
-  if (from) {
-    params.append("from", from);
-  }
-
-  if (to) {
-    params.append("to", to);
-  }
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+  if (theaterId) params.append("theaterId", theaterId);
+  if (roomId) params.append("roomId", roomId);
+  if (showtimeId) params.append("showtimeId", showtimeId);
 
   const queryString = params.toString();
+
   const url = `${BASE_URL}/admin/reports/revenue${
     queryString ? `?${queryString}` : ""
   }`;
@@ -430,7 +435,28 @@ export const getAdminRevenueReport = async (from = "", to = "") => {
   return handleResponse(response, "Failed to load revenue report");
 };
 
+export const getAdminRevenueShowtimes = async (
+  theaterId,
+  roomId = ""
+) => {
+  const params = new URLSearchParams();
 
+  params.append("theaterId", theaterId);
+
+  if (roomId) {
+    params.append("roomId", roomId);
+  }
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/revenue-showtimes?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load showtimes");
+};
 // Get booking report
 export const getAdminBookingReport = async () => {
   const response = await fetch(`${BASE_URL}/admin/reports/bookings`, {

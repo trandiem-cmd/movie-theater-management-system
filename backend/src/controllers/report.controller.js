@@ -1,6 +1,7 @@
 
 import {
   getRevenueReport,
+  getRevenueShowtimes,
   getBookingReport,
   getOccupancyReport,
 } from "../services/report.service.js";
@@ -46,30 +47,115 @@ function getDateRange(req, res) {
 
   return { from, to };
 }
+function getRevenueLocationFilters(req, res) {
+  const { theaterId, roomId, showtimeId } = req.query;
 
+  const values = { theaterId, roomId, showtimeId };
+  const filters = {};
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined || value === "") {
+      filters[key] = null;
+      continue;
+    }
+
+    if (!/^[1-9]\d*$/.test(String(value))) {
+      res.status(400).json({
+        success: false,
+        message: `Invalid ${key}.`,
+      });
+      return null;
+    }
+
+    filters[key] = Number(value);
+  }
+
+  if ((filters.roomId || filters.showtimeId) && !filters.theaterId) {
+    res.status(400).json({
+      success: false,
+      message: "Select a theater before filtering by auditorium or showtime.",
+    });
+    return null;
+  }
+
+  if (filters.showtimeId && !filters.roomId) {
+    // A showtime can still be filtered within the selected theater.
+    // The SQL query will apply both theater and showtime filters.
+  }
+
+  return filters;
+}
 // GET /api/admin/reports/revenue
 export async function getRevenueReportController(req, res) {
-  const dateRange = getDateRange(req, res);
-
-  if (!dateRange) return;
-
   try {
-    const data = await getRevenueReport(dateRange.from, dateRange.to);
+    const dateRange = getDateRange(req, res);
+
+    if (!dateRange) return;
+
+    const filters = getRevenueLocationFilters(req, res);
+
+    if (!filters) return;
+
+    const report = await getRevenueReport(
+      dateRange.from,
+      dateRange.to,
+      filters.theaterId,
+      filters.roomId,
+      filters.showtimeId
+    );
 
     return res.status(200).json({
       success: true,
-      data,
+      data: report,
     });
   } catch (error) {
-    console.error("Admin: Error fetching revenue report:", error);
+    console.error("Get revenue report error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch revenue report",
+      message: "Failed to generate revenue report.",
     });
   }
 }
+export async function getRevenueShowtimesController(req, res) {
+  try {
+    const { theaterId, roomId } = req.query;
 
+    if (!theaterId || !/^[1-9]\d*$/.test(String(theaterId))) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid theater is required.",
+      });
+    }
+
+    if (
+      roomId &&
+      !/^[1-9]\d*$/.test(String(roomId))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid auditorium.",
+      });
+    }
+
+    const showtimes = await getRevenueShowtimes(
+      Number(theaterId),
+      roomId ? Number(roomId) : null
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: showtimes,
+    });
+  } catch (error) {
+    console.error("Get revenue showtimes error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load showtimes.",
+    });
+  }
+}
 // GET /api/admin/reports/bookings
 export async function getBookingReportController(req, res) {
   const dateRange = getDateRange(req, res);

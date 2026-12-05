@@ -18,7 +18,7 @@ import avengersBackground from "../../assets/avengers-background.png";
 import avengersBackground2 from "../../assets/avengers-background2.png";
 import avengersBackground3 from "../../assets/avengers-background3.png";
 import avengersBackground4 from "../../assets/avengers-background4.png";
-
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const avengersBackgrounds = [
   avengersBackground,
   avengersBackground2,
@@ -77,7 +77,7 @@ function HomePage() {
         setApiError("");
 
         const response = await fetch(
-          "http://localhost:3001/api/movies?page=1&limit=100"
+          `${BASE_URL}/movies?page=1&limit=100`
         );
 
         if (!response.ok) {
@@ -171,7 +171,7 @@ function HomePage() {
         setSelectedShowtime("");
 
         const response = await fetch(
-          `http://localhost:3001/api/movies/${selectedMovie}/showtimes`
+          `${BASE_URL}/movies/${selectedMovie}/showtimes`
         );
 
         if (!response.ok) {
@@ -218,7 +218,24 @@ function HomePage() {
         ])
     ).values(),
   ];
-
+  const availableDates = [
+    ...new Set(
+      showtimes
+        .filter(
+          (item) =>
+            item.city === selectedCity &&
+            String(item.room_id) === String(selectedRoom)
+        )
+        .map((item) =>
+          new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Europe/Helsinki",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(new Date(item.start_time))
+        )
+    ),
+  ].sort();
   const dailyShowtimes = showtimes.filter((item) => {
     if (!selectedCity || !selectedRoom || !selectedDate) {
       return false;
@@ -375,7 +392,9 @@ function HomePage() {
             >
               <option value="">Select a movie</option>
 
-              {movies.map((movie) => (
+            {movies
+              .filter((movie) => movie.status === "now_showing")
+              .map((movie) => (
                 <option key={movie.id} value={movie.id}>
                   {movie.title}
                 </option>
@@ -446,16 +465,21 @@ function HomePage() {
             <input
               id="home-date-select"
               type="date"
-              min={new Intl.DateTimeFormat("en-CA", {
-                timeZone: "Europe/Helsinki",
-              }).format(new Date())}
+              min={availableDates[0] || ""}
+              max={availableDates[availableDates.length - 1] || ""}
               value={selectedDate}
               onChange={(event) => {
                 setSelectedDate(event.target.value);
                 setSelectedShowtime("");
               }}
-              disabled={!selectedRoom}
+              disabled={!selectedRoom || availableDates.length === 0}
             />
+
+            {selectedRoom && availableDates.length === 0 && (
+              <p className="home-empty-message">
+                No showtimes available for this auditorium.
+              </p>
+            )}
           </div>
 
           {/* Showtime */}
@@ -482,7 +506,7 @@ function HomePage() {
                   key={showtime.showtime_id}
                   value={showtime.showtime_id}
                 >
-                  {new Date(showtime.start_time).toLocaleTimeString(
+                  {new Date(showtime.door_open_time).toLocaleTimeString(
                     "en-GB",
                     {
                       timeZone: "Europe/Helsinki",
