@@ -202,3 +202,132 @@
     width: 100%;
   }
 }
+
+
+/* QR Ticket Scanner */
+.ticket-scanner-section {
+  margin: 20px 0;
+}
+
+.scan-ticket-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #b68b3c;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.scan-ticket-button:hover {
+  background: #96702e;
+}
+
+.scan-ticket-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ticket-scanner-section #ticket-qr-reader {
+  max-width: 500px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.ticket-scanner-section #ticket-qr-reader video {
+  border-radius: 8px;
+}
+
+.scanner-error {
+  margin-top: 12px;
+  color: #dc2626;
+  font-size: 14px;
+}
+
+
+.ticket-validation-method {
+  border: 1px solid #8f742e;
+  border-radius: 10px;
+  padding: 22px;
+  margin-top: 22px;
+}
+
+.ticket-validation-method h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+  color: #d4ad43;
+}
+
+.ticket-validation-method > p {
+  margin-bottom: 18px;
+}
+
+.optional-label {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: normal;
+  color: #d4ad43;
+  border: 1px solid #8f742e;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+
+.ticket-scanner-section {
+  margin-top: 15px;
+}
+
+.ticket-validation-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+
+/* Manual ticket entry styling */
+.ticket-validation-method form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ticket-validation-method form label {
+  display: block;
+  margin-bottom: 0;
+}
+
+.ticket-validation-method form input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  background: #080808;
+  color: #ffffff;
+  border: 1px solid #555555;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.ticket-validation-method form input:focus {
+  outline: none;
+  border-color: #c9a33b;
+}
+
+.ticket-validation-method form input::placeholder {
+  color: #999999;
+}
+
+.ticket-validation-actions {
+  display: flex;
+  gap: 15px;
+  margin-top: 12px;
+}

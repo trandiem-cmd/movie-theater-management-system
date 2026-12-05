@@ -16,7 +16,7 @@ export async function getCounterPayments(req, res) {
           p.payment_id AS "paymentId",
           b.booking_id AS id,
           b.booking_code AS reference,
-          u.full_name AS customer,
+          COALESCE(u.full_name, r.customer_email) AS customer,
           r.customer_email AS "customerEmail",
           m.title AS movie,
           t.name AS theater,
@@ -90,7 +90,7 @@ export async function getCounterPayments(req, res) {
          ON b.booking_id = p.booking_id
        JOIN reservations r
          ON r.reservation_id = b.reservation_id
-       JOIN users u
+       LEFT JOIN users u
          ON u.user_id = r.user_id
        JOIN showtimes sh
          ON sh.showtime_id = r.showtime_id
@@ -128,20 +128,12 @@ export async function getCounterPayments(req, res) {
 // Confirm a counter payment by authorized Staff or Admin.
 export async function confirmCounterPayment(req, res) {
   const bookingId = Number(req.params.id);
-  const { receivedAmount } = req.body ?? {};
 
   if (!Number.isSafeInteger(bookingId) || bookingId <= 0) {
     return sendError(res, 400, "Invalid booking ID");
   }
 
-  if (
-    !["number", "string"].includes(typeof receivedAmount) ||
-    !/^\d+(\.\d{1,2})?$/.test(String(receivedAmount)) ||
-    !Number.isSafeInteger(toCents(receivedAmount)) ||
-    Number(receivedAmount) <= 0
-  ) {
-    return sendError(res, 400, "Invalid payment amount");
-  }
+
 
   let client;
   let transactionCode;
@@ -205,12 +197,14 @@ export async function confirmCounterPayment(req, res) {
       return sendError(res, 409, "Booking has expired");
     }
 
-    // Validate the received amount against stored prices.
+    // Verify that the stored payment amount matches the booking total.
     const expectedAmount = toCents(payment.total_amount);
+    const storedPaymentAmount = toCents(payment.amount);
 
     if (
-      toCents(receivedAmount) !== expectedAmount ||
-      toCents(payment.amount) !== expectedAmount
+      !Number.isSafeInteger(expectedAmount) ||
+      expectedAmount <= 0 ||
+      storedPaymentAmount !== expectedAmount
     ) {
       await client.query("ROLLBACK");
       return sendError(res, 400, "Payment amount does not match");

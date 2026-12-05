@@ -79,17 +79,25 @@ export async function createBooking(req, res) {
     );
   }
 
-  // 4. Get current logged-in user.
-  const sessionUserId = req.session?.user?.user_id ?? null;
+ // Get current logged-in user.
+const sessionUserId = req.session?.user?.user_id ?? null;
 
-  // Reserve is only available to registered customers.
-  if (bookingType === "reserve" && !sessionUserId) {
-    return sendError(
-      res,
-      401,
-      "You must sign in to reserve tickets"
-    );
-  }
+const isStaffUser = ["staff", "admin"].includes(
+  String(req.session?.user?.role || "").toLowerCase()
+);
+
+// Reserve is available to registered customers and authorized staff.
+if (
+  bookingType === "reserve" &&
+  !sessionUserId &&
+  !isStaffUser
+) {
+  return sendError(
+    res,
+    401,
+    "You must sign in to reserve tickets"
+  );
+}
 
   // Guest Buy Now requires a valid email.
   const normalizedCustomerEmail = normalizeEmail(customerEmail);
@@ -154,6 +162,7 @@ export async function createBooking(req, res) {
           user_id,
           showtime_id,
           customer_email,
+          booking_method,
           status,
           expires_at,
           (expires_at > clock_timestamp()) AS is_valid
@@ -181,11 +190,29 @@ export async function createBooking(req, res) {
     }
 
     // 6. Check reservation ownership.
+    const userRole = req.session?.user?.role;
+
+    const isStaff = ["staff", "admin"].includes(
+      String(userRole || "").toLowerCase()
+    );
+
+    const isStaffCounterReservation =
+      isStaff &&
+      reservation.booking_method === "counter" &&
+      bookingType === "reserve";
+
+      const loyaltyUserId = isStaffCounterReservation
+  ? null
+  : sessionUserId;
+
     if (
-      reservation.user_id == null
-        ? sessionUserId != null ||
-          !(req.session?.guestReservationIds ?? []).includes(reservationId)
-        : Number(reservation.user_id) !== Number(sessionUserId)
+      !isStaffCounterReservation &&
+      (
+        reservation.user_id == null
+          ? sessionUserId != null ||
+            !(req.session?.guestReservationIds ?? []).includes(reservationId)
+          : Number(reservation.user_id) !== Number(sessionUserId)
+      )
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -197,11 +224,13 @@ export async function createBooking(req, res) {
       );
     }
 
-    // 7. Verify guest email.
+   // 7. Verify customer email.
     if (
-      !sessionUserId &&
-      normalizeEmail(reservation.customer_email) !==
-        normalizedCustomerEmail
+      (isStaffCounterReservation || !sessionUserId) &&
+      (
+        !normalizedCustomerEmail ||
+        normalizeEmail(reservation.customer_email) !== normalizedCustomerEmail
+      )
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -299,7 +328,7 @@ export async function createBooking(req, res) {
     }
 
     // 10. Lock user row to serialize Loyalty calculations.
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const userResult = await client.query(
         `SELECT user_id
          FROM users
@@ -420,7 +449,7 @@ export async function createBooking(req, res) {
     // Only paid and confirmed Bookings are counted.
     let previousCount = 0;
 
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const loyaltyResult = await client.query(
         `SELECT COUNT(*)::integer AS total
          FROM showtime_seat_allocations a
@@ -438,7 +467,7 @@ export async function createBooking(req, res) {
              WHERE p.booking_id = b.booking_id
                AND p.payment_status = 'success'
            )`,
-        [sessionUserId]
+        [loyaltyUserId]
       );
 
       previousCount = Number(loyaltyResult.rows[0].total);
@@ -474,7 +503,7 @@ export async function createBooking(req, res) {
     // Registered customers only.
     let successfulClaims = [];
 
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const discountCount =
         Math.floor((previousCount + totalTickets) / 10) -
         Math.floor(previousCount / 10);
@@ -495,7 +524,7 @@ export async function createBooking(req, res) {
            ON CONFLICT DO NOTHING
            RETURNING claim_id, milestone_number`,
           [
-            sessionUserId,
+            loyaltyUserId,
             booking.booking_id,
             milestone,
             booking.expires_at,
@@ -744,5 +773,76 @@ export async function createBooking(req, res) {
     if (!clientReleased) {
       client.release();
     }
+  }
+}
+
+// PATCH /api/bookings/:id/cancel
+// Cancel a booking by authorized Staff or Admin.
+export async function cancelBooking(req, res) {
+  const bookingId = Number(req.params.id);
+
+  if (!isValidId(bookingId)) {
+    return sendError(res, 400, "Invalid booking ID");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the booking to prevent simultaneous changes.
+    const result = await client.query(
+      `SELECT booking_id, status, payment_status
+       FROM bookings
+       WHERE booking_id = $1
+       FOR UPDATE`,
+      [bookingId]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Booking not found");
+    }
+
+    const booking = result.rows[0];
+
+    if (booking.status === "cancelled") {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "Booking is already cancelled");
+    }
+
+    if (!["pending", "confirmed"].includes(booking.status)) {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "This booking cannot be cancelled");
+    }
+
+    // Keep the payment record and payment status unchanged.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE booking_id = $1`,
+      [bookingId]
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: {
+        bookingId,
+        status: "cancelled",
+        paymentStatus: booking.payment_status,
+        refundProcessed: false,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Booking cancellation failed:", error);
+
+    return sendError(res, 500, "Failed to cancel booking");
+  } finally {
+    client.release();
   }
 }

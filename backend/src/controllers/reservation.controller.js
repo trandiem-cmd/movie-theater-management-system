@@ -41,11 +41,19 @@ export async function createReservation(req, res) {
 
   const { showtimeId, seatIds, wheelchairSpaceIds, totalSelected } = validation.value;
 
-  // Get customer information from the session
+  // Check whether this is a staff-created counter reservation.
+const isStaffCounterReservation = req.isStaffCounterReservation === true;
+
+  // Get customer information.
   const user = req.session?.user;
-  const userId = user?.user_id ?? null;
-  const customerEmail = user
-    ? user.email.trim().toLowerCase()
+  const userId = isStaffCounterReservation
+    ? null
+    : user?.user_id ?? null;
+
+  const customerEmail = isStaffCounterReservation
+    ? validation.value.customerEmail
+    : user
+      ? user.email.trim().toLowerCase()
     : validation.value.customerEmail;
 
   // Validate customer email.
@@ -222,12 +230,13 @@ export async function createReservation(req, res) {
         booking_method,
         status,
         expires_at
-      ) VALUES ($1, $2, $3, 'online', 'active', NOW() + INTERVAL '10 minutes')
+      ) VALUES ($1, $2, $3, $4, 'active', NOW() + INTERVAL '10 minutes')
       RETURNING reservation_id, user_id, showtime_id, customer_email, status, expires_at`,
       [
         userId,
         showtimeId,
         customerEmail,
+        isStaffCounterReservation ? "counter" : "online",
       ]
     );
 
@@ -367,6 +376,15 @@ export async function createReservation(req, res) {
     client.release();
   }
 }
+
+
+// POST /api/reservations/staff
+// Create a reservation for a customer at the cinema counter.
+export async function createStaffReservation(req, res) {
+  req.isStaffCounterReservation = true;
+  return createReservation(req, res);
+}
+
 // PUT /api/reservations/:id
 // Updates the seats held by an existing active reservation.
 export async function updateReservation(req, res) {

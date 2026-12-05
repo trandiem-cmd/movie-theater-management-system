@@ -255,6 +255,29 @@ export const getShowtimeSeats = async (showtimeId) => {
   return handleResponse(response, "Failed to load showtime seats");
 };
 
+// Get movies for Staff Booking Management.
+export const getMovies = async () => {
+  const response = await fetch(`${BASE_URL}/movies`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load movies");
+};
+
+// Get scheduled showtimes for a movie.
+export const getMovieShowtimes = async (movieId) => {
+  const response = await fetch(
+    `${BASE_URL}/movies/${movieId}/showtimes`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load showtimes");
+};
+
 // Add seats
 export const addRoomSeats = async (roomId, seats) => {
   const response = await fetch(`${BASE_URL}/admin/rooms/${roomId}/seats`, {
@@ -581,6 +604,30 @@ export const createReservation = async ({
   return handleResponse(response, "Failed to create reservation");
 };
 
+// Create a counter reservation for a customer (Staff/Admin).
+export const createStaffReservation = async ({
+  showtimeId,
+  customerEmail,
+  seatIds,
+  wheelchairSpaceIds,
+}) => {
+  const response = await fetch(`${BASE_URL}/reservations/staff`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      showtimeId,
+      customerEmail,
+      seatIds,
+      wheelchairSpaceIds,
+    }),
+  });
+
+  return handleResponse(response, "Failed to create staff reservation");
+};
+
 // Update an existing reservation
 export const updateReservation = async ({
   reservationId,
@@ -727,20 +774,13 @@ export async function getCounterPayments() {
   return data;
 }
 
-// Confirm a counter payment.
-export async function confirmCounterPayment(bookingId, receivedAmount) {
+// Confirm a counter payment using the stored booking amount.
+export async function confirmCounterPayment(bookingId) {
   const response = await fetch(
     `${BASE_URL}/bookings/${bookingId}/confirm`,
     {
       method: "POST",
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        confirmationMethod: "COUNTER",
-        receivedAmount,
-      }),
     }
   );
 
@@ -752,6 +792,19 @@ export async function confirmCounterPayment(bookingId, receivedAmount) {
 
   return data;
 }
+
+// Cancel a booking (Staff/Admin).
+export const cancelBooking = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/cancel`,
+    {
+      method: "PATCH",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to cancel booking");
+};
 
 /* My Tickets */
 

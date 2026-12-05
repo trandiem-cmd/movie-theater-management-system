@@ -64,7 +64,6 @@ function StaffCounterPaymentsPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [selectedId, setSelectedId] = useState(null);
-  const [receivedAmount, setReceivedAmount] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -199,7 +198,6 @@ function StaffCounterPaymentsPage() {
 
   function handleView(payment) {
     setSelectedId(payment.id);
-    setReceivedAmount("");
     setError("");
     setSuccess("");
     setShowConfirmation(false);
@@ -209,58 +207,36 @@ function StaffCounterPaymentsPage() {
     if (confirming) return;
 
     setSelectedId(null);
-    setReceivedAmount("");
     setError("");
     setSuccess("");
     setShowConfirmation(false);
   }
 
   function validatePayment() {
-    if (
-      !selectedPayment ||
-      selectedPayment.status !== "pending"
-    ) {
-      setError("This payment cannot be confirmed.");
-      return false;
-    }
-
-    if (
-      !selectedPayment.expiresAt ||
-      new Date(selectedPayment.expiresAt).getTime() <= Date.now()
-    ) {
-      setError("This booking has expired.");
-      return false;
-    }
-
-    if (refreshError) {
-      setError("Refresh the payment details before confirming.");
-      return false;
-    }
-
-    if (
-      receivedAmount.trim() === "" ||
-      !/^\d+(\.\d{1,2})?$/.test(receivedAmount) ||
-      !Number.isFinite(Number(receivedAmount)) ||
-      Number(receivedAmount) <= 0
-    ) {
-      setError("Please enter a valid received amount.");
-      return false;
-    }
-
-    if (
-      Math.round(Number(receivedAmount) * 100) !==
-      Math.round(Number(selectedPayment.amount) * 100)
-    ) {
-      setError(
-        "Received amount must match the expected payment amount."
-      );
-      return false;
-    }
-
-    setError("");
-    return true;
+  if (
+    !selectedPayment ||
+    selectedPayment.status !== "pending"
+  ) {
+    setError("This payment cannot be confirmed.");
+    return false;
   }
 
+  if (
+    !selectedPayment.expiresAt ||
+    new Date(selectedPayment.expiresAt).getTime() <= Date.now()
+  ) {
+    setError("This booking has expired.");
+    return false;
+  }
+
+  if (refreshError) {
+    setError("Refresh the payment details before confirming.");
+    return false;
+  }
+
+  setError("");
+  return true;
+}
   function handleConfirmRequest() {
     if (validatePayment()) {
       setShowConfirmation(true);
@@ -282,10 +258,7 @@ function StaffCounterPaymentsPage() {
     setSuccess("");
 
     try {
-      const response = await confirmCounterPayment(
-        selectedPayment.id,
-        Number(receivedAmount)
-      );
+      const response = await confirmCounterPayment(selectedPayment.id);
 
       // Update the confirmed payment immediately.
       setPayments((previous) =>
@@ -302,7 +275,6 @@ function StaffCounterPaymentsPage() {
       );
 
       setShowConfirmation(false);
-      setReceivedAmount("");
 
       if (response.data.emailSent) {
         setSuccess(
@@ -727,37 +699,23 @@ function StaffCounterPaymentsPage() {
             {/* Only pending payments can be confirmed */}
             {selectedPayment.status === "pending" && (
               <div className="counter-payment-form">
-                <label htmlFor="received-amount">
-                  Received Amount (€) *
-                </label>
+              <p>
+                The customer must pay the expected amount shown above.
+              </p>
 
-                <input
-                  id="received-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={receivedAmount}
-                  disabled={controlsDisabled}
-                  onChange={(e) => {
-                    setReceivedAmount(e.target.value);
-                    setError("");
-                  }}
-                />
-
-                <button
-                  className="counter-payment-confirm"
-                  onClick={handleConfirmRequest}
-                  disabled={
-                    controlsDisabled ||
-                    refreshing ||
-                    Boolean(refreshError)
-                  }
-                >
-                  <Check size={18} />
-                  Confirm Payment
-                </button>
-              </div>
+              <button
+                className="counter-payment-confirm"
+                onClick={handleConfirmRequest}
+                disabled={
+                  controlsDisabled ||
+                  refreshing ||
+                  Boolean(refreshError)
+                }
+              >
+                <Check size={18} />
+                Confirm Payment
+              </button>
+            </div>
             )}
 
             {error && (
@@ -818,7 +776,7 @@ function StaffCounterPaymentsPage() {
             <p>
               Are you sure you want to confirm the payment of{" "}
               <strong>
-                {formatAmount(Number(receivedAmount))}
+                {formatAmount(selectedPayment.amount)}
               </strong>{" "}
               for booking{" "}
               <strong>{selectedPayment.reference}</strong>?
