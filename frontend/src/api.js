@@ -785,6 +785,21 @@ export const getLoyaltyProgress = async () => {
   return handleResponse(response, "Failed to load loyalty progress");
 };
 
+export const getMyPendingBookings = async () => {
+  const response = await fetch(
+    `${BASE_URL}/tickets/pending-bookings`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to load pending bookings"
+  );
+};
+
 
 // =====================================
 // ADMIN PRICING POLICY MANAGEMENT

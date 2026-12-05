@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import {
+  getMyPendingBookings,
   getMyTickets,
   getTicketHistory,
   getLoyaltyProgress,
@@ -13,6 +14,7 @@ function MyTicketsPage() {
   const [tickets, setTickets] = useState([]);
   const [history, setHistory] = useState([]);
   const [loyalty, setLoyalty] = useState(null);
+  const [pendingBookings, setPendingBookings] = useState([]);
 
   const [qrCodes, setQrCodes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -24,17 +26,20 @@ function MyTicketsPage() {
         setLoading(true);
         setError("");
 
-        const [ticketData, historyData, loyaltyData] =
+        const [pendingBookingData, ticketData, historyData, loyaltyData] =
           await Promise.all([
+            getMyPendingBookings(),
             getMyTickets(),
             getTicketHistory(),
             getLoyaltyProgress(),
           ]);
-
+        
+        const myPendingBookings = pendingBookingData.bookings ?? [];
         const myTickets = ticketData.tickets ?? [];
         const ticketHistory = historyData.tickets ?? [];
         const loyaltyProgress = loyaltyData.loyalty ?? null;
 
+        setPendingBookings(Array.isArray(myPendingBookings) ? myPendingBookings : []);
         setTickets(Array.isArray(myTickets) ? myTickets : []);
         setHistory(Array.isArray(ticketHistory) ? ticketHistory : []);
         setLoyalty(loyaltyProgress);
@@ -78,6 +83,90 @@ function MyTicketsPage() {
 
   return (
     <main className="my-tickets-page">
+      
+      <section className="pending-bookings-section">
+        <h2>Pending Bookings</h2>
+
+        {pendingBookings.length === 0 ? (
+          <p>You have no pending bookings.</p>
+        ) : (
+          <div className="pending-bookings-grid">
+            {pendingBookings.map((booking) => (
+              <article
+                className="pending-booking-card"
+                key={booking.booking_id}
+              >
+                <div className="pending-booking-header">
+                  <h3>{booking.movie_title}</h3>
+                  <span className="pending-status">
+                    Awaiting Payment
+                  </span>
+                </div>
+
+
+
+                <div className="pending-booking-info">
+                  <p>
+                    <strong>Booking code:</strong>{" "}
+                    {booking.booking_code}
+                  </p>
+
+                  <p>
+                    <strong>Showtime:</strong>{" "}
+                    {booking.start_time
+                      ? new Date(booking.start_time).toLocaleString()
+                      : "N/A"}
+                  </p>
+
+                  <p>
+                    <strong>Cinema:</strong>{" "}
+                    {booking.theater_name || "N/A"}
+                  </p>
+
+                  <p>
+                    <strong>Room:</strong>{" "}
+                    {booking.room_name || "N/A"}
+                  </p>
+
+                  <div className="pending-seats">
+                    <strong>Seats:</strong>
+
+                    {booking.seats.map((seat) => (
+                      <span key={seat.allocation_id}>
+                        {seat.wheelchair_space_number != null
+                          ? `Wheelchair space ${seat.wheelchair_space_number}`
+                          : `Row ${seat.seat_row}, Seat ${seat.seat_number}`}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p>
+                    <strong>Total amount:</strong>{" "}
+                    €{Number(booking.total_amount).toFixed(2)}
+                  </p>
+
+                  <p>
+                    <strong>Payment method:</strong>{" "}
+                    Pay at cinema counter
+                  </p>
+
+                  <p>
+                    <strong>Payment deadline:</strong>{" "}
+                    {booking.expires_at
+                      ? new Date(booking.expires_at).toLocaleString()
+                      : "N/A"}
+                  </p>
+                </div>
+
+                <p className="pending-booking-note">
+                  Please pay at the cinema counter before the
+                  booking expires.
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="tickets-section">
         <h2>Upcoming Tickets</h2>

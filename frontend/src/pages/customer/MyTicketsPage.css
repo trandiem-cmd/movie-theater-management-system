@@ -150,3 +150,72 @@
     align-items: flex-start;
   }
 }
+
+.pending-bookings-section {
+  margin-bottom: 40px;
+}
+
+.pending-bookings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.pending-booking-card {
+  padding: 20px;
+  border: 1px solid #e5a83b;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #222;
+}
+
+.pending-booking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.pending-booking-header h3 {
+  margin: 0;
+}
+
+.pending-status {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #fff0c2;
+  color: #875600;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pending-booking-poster {
+  width: 100%;
+  max-width: 150px;
+  height: 210px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.pending-booking-info p {
+  margin: 9px 0;
+  line-height: 1.5;
+}
+
+.pending-seats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.pending-booking-note {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #ead8b2;
+  color: #875600;
+  font-size: 13px;
+}

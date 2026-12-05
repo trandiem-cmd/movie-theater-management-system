@@ -347,3 +347,129 @@ export async function validateTicket(req, res) {
     client.release();
   }
 }
+
+export async function getMyPendingBookings(req, res) {
+  try {
+    const userId = req.session.user.user_id;
+
+    const result = await pool.query(
+      `
+      SELECT
+        b.booking_id,
+        b.booking_code,
+        b.total_amount,
+        b.status AS booking_status,
+        b.payment_status,
+        b.expires_at,
+
+        m.movie_id,
+        m.title AS movie_title,
+        m.poster_url,
+
+        s.showtime_id,
+        s.start_time,
+        s.end_time,
+
+        th.name AS theater_name,
+        r.name AS room_name,
+
+        a.allocation_id,
+        a.final_price,
+
+        se.row_number AS seat_row,
+        se.seat_number AS seat_number,
+        ws.space_number AS wheelchair_space_number
+
+      FROM bookings b
+
+      JOIN reservations rv
+        ON rv.reservation_id = b.reservation_id
+
+      JOIN showtime_seat_allocations a
+        ON a.booking_id = b.booking_id
+       AND a.status = 'booked'
+
+      JOIN showtimes s
+        ON s.showtime_id = a.showtime_id
+
+      JOIN movies m
+        ON m.movie_id = s.movie_id
+
+      JOIN rooms r
+        ON r.room_id = a.room_id
+
+      JOIN theaters th
+        ON th.theater_id = r.theater_id
+
+      LEFT JOIN seats se
+        ON se.seat_id = a.seat_id
+
+      LEFT JOIN wheelchair_spaces ws
+        ON ws.wheelchair_space_id = a.wheelchair_space_id
+
+      WHERE rv.user_id = $1
+        AND b.status = 'pending'
+        AND b.expires_at > NOW()
+        AND EXISTS (
+          SELECT 1
+          FROM payments p
+          WHERE p.booking_id = b.booking_id
+            AND p.payment_method = 'at_counter'
+            AND p.payment_status = 'pending'
+        )
+
+      ORDER BY b.created_at DESC, a.allocation_id ASC
+      `,
+      [userId]
+    );
+
+    // Group multiple seat allocations into one booking.
+    const bookingsMap = new Map();
+
+    for (const row of result.rows) {
+      if (!bookingsMap.has(row.booking_id)) {
+        bookingsMap.set(row.booking_id, {
+          booking_id: row.booking_id,
+          booking_code: row.booking_code,
+          total_amount: row.total_amount,
+          booking_status: row.booking_status,
+          payment_status: row.payment_status,
+          payment_method: "at_counter",
+          expires_at: row.expires_at,
+
+          movie_id: row.movie_id,
+          movie_title: row.movie_title,
+          poster_url: row.poster_url,
+
+          showtime_id: row.showtime_id,
+          start_time: row.start_time,
+          end_time: row.end_time,
+
+          theater_name: row.theater_name,
+          room_name: row.room_name,
+
+          seats: [],
+        });
+      }
+
+      bookingsMap.get(row.booking_id).seats.push({
+        allocation_id: row.allocation_id,
+        final_price: row.final_price,
+        seat_row: row.seat_row,
+        seat_number: row.seat_number,
+        wheelchair_space_number: row.wheelchair_space_number,
+      });
+    }
+
+    return res.json({
+      success: true,
+      bookings: Array.from(bookingsMap.values()),
+    });
+  } catch (error) {
+    return sendError(
+      res,
+      error,
+      "Failed to get pending bookings"
+    );
+  }
+}
