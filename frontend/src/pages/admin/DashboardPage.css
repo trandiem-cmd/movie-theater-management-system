@@ -1,3 +1,11 @@
+.page-container {
+  width: min(
+    var(--content-max-width),
+    calc(100% - 2 * var(--page-padding))
+  );
+  margin: 0 auto;
+}
+
 .admin-dashboard-layout {
   display: flex;
   min-height: 100vh;

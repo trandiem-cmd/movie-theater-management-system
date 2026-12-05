@@ -1,4 +1,3 @@
-
 import pool from "../config/database.js";
 
 // GET /api/admin/bookings
@@ -27,8 +26,39 @@ export async function getAdminBookings(req, res) {
         b.booking_id,
         b.booking_code,
         b.total_amount,
-        b.status AS booking_status,
-        b.payment_status AS booking_payment_status,
+
+        -- Display expired unpaid counter bookings as cancelled
+        CASE
+          WHEN b.status = 'pending'
+           AND b.payment_status = 'unpaid'
+           AND b.expires_at <= clock_timestamp()
+           AND EXISTS (
+             SELECT 1
+             FROM payments p
+             WHERE p.booking_id = b.booking_id
+               AND p.payment_method = 'at_counter'
+               AND p.payment_status = 'pending'
+           )
+          THEN 'cancelled'
+          ELSE b.status
+        END AS booking_status,
+
+        -- Display their payment status as failed as well
+        CASE
+          WHEN b.status = 'pending'
+           AND b.payment_status = 'unpaid'
+           AND b.expires_at <= clock_timestamp()
+           AND EXISTS (
+             SELECT 1
+             FROM payments p
+             WHERE p.booking_id = b.booking_id
+               AND p.payment_method = 'at_counter'
+               AND p.payment_status = 'pending'
+           )
+          THEN 'failed'
+          ELSE b.payment_status
+        END AS booking_payment_status,
+
         b.created_at AS booking_created_at,
         b.expires_at,
 

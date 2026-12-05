@@ -45,9 +45,9 @@ import {
   generateSeatLayout,
 } from "../controllers/seat.controller.js";
 
-
 import {
   getRevenueReportController,
+  getRevenueShowtimesController,
   getBookingReportController,
   getOccupancyReportController,
 } from "../controllers/report.controller.js";
@@ -163,6 +163,7 @@ router.delete("/rooms/:roomId", deleteRoom);
 router.get("/reports/revenue", getRevenueReportController);
 router.get("/reports/bookings", getBookingReportController);
 router.get("/reports/occupancy", getOccupancyReportController);
+router.get("/reports/revenue-showtimes",getRevenueShowtimesController);
 
 // ADMIN BOOKING MANAGEMENT
 // GET /api/admin/bookings

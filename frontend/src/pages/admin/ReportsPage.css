@@ -159,17 +159,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
+  min-width: 175px;
+  flex: 1;
 }
 
 .revenue-date-field label {
   color: #e5e0e0;
   font-size: 14px;
+  font-weight: 500;
 }
 
-.revenue-date-field input {
+/* Date inputs and dropdowns */
+.revenue-date-field input,
+.revenue-date-field select {
+  width: 100%;
   height: 39px;
-  min-width: 175px;
   box-sizing: border-box;
   padding: 0 12px;
   border: 1px solid #a98200;
@@ -179,13 +183,76 @@
   color: white;
   font-family: inherit;
   font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.revenue-date-field input:focus {
+/* Make the date calendar icon larger and gold */
+.revenue-date-field input[type="date"]::-webkit-calendar-picker-indicator {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  filter: invert(75%) sepia(80%) saturate(500%) hue-rotate(5deg);
+  opacity: 1;
+}
+
+/* Add a little space around the icon */
+.revenue-date-field input[type="date"] {
+  padding-right: 12px;
+  color-scheme: dark;
+}
+
+/* Focus effect */
+.revenue-date-field input:focus,
+.revenue-date-field select:focus {
   border-color: #e2b83f;
   box-shadow: 0 0 5px #a98200;
 }
 
+/* Dropdown styling */
+.revenue-date-field select {
+  cursor: pointer;
+}
+
+/* Dropdown options */
+.revenue-date-field select option {
+  background: #151515;
+  color: white;
+}
+
+/* Disabled dropdowns */
+.revenue-date-field select:disabled {
+  background: #171717;
+  color: #777;
+  border-color: #594900;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Create Report button */
+.create-revenue-report-button {
+  height: 39px;
+  padding: 0 22px;
+  border: 1px solid #d6a32c;
+  border-radius: 20px;
+  background: linear-gradient(#d6a32c, #997000);
+  color: #080808;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.create-revenue-report-button:hover:not(:disabled) {
+  background: linear-gradient(#f0c64e, #bd8c13);
+  box-shadow: 0 0 8px rgba(214, 163, 44, 0.4);
+}
+
+.create-revenue-report-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Revenue total */
 .revenue-period-total {
   display: flex;
   justify-content: space-between;
@@ -207,6 +274,7 @@
   color: #e6e0e0;
   font-size: 21px;
 }
+
 
 /* ========================================
    TABLES

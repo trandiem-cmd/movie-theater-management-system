@@ -88,11 +88,6 @@ function BookingManagementPage() {
       (booking) =>
         String(booking.booking_status || "").toLowerCase() === "cancelled"
     ).length;
-
-    const refundedBookings = bookings.filter(
-      (booking) =>
-        String(booking.booking_status || "").toLowerCase() === "refunded"
-    ).length;
   function formatDate(date) {
     if (!date) return "—";
 
@@ -120,6 +115,7 @@ function BookingManagementPage() {
   }
 
   return (
+    <div className="page-container">
     <div className="admin-layout">
       <AdminSidebar onLogout={logout} />
 
@@ -160,11 +156,6 @@ function BookingManagementPage() {
             <h3>Cancelled</h3>
             <p>{cancelledBookings}</p>
           </article>
-
-          <article className="booking-summary-card">
-            <h3>Refunded</h3>
-            <p>{refundedBookings}</p>
-          </article>
         </section>
         <div className="booking-toolbar">
           <div className="booking-search">
@@ -192,7 +183,6 @@ function BookingManagementPage() {
         <option value="pending">Pending</option>
         <option value="confirmed">Confirmed</option>
         <option value="cancelled">Cancelled</option>
-        <option value="refunded">Refunded</option>
         </select>
           <span>
             {filteredBookings.length} booking(s)
@@ -302,6 +292,7 @@ function BookingManagementPage() {
           </div>
         )}
       </main>
+    </div>
     </div>
   );
 }

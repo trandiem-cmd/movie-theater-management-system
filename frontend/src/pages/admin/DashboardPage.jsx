@@ -145,11 +145,12 @@ function DashboardPage() {
   };
 
   return (
+    <div className="page-container">
     <div className="admin-dashboard-layout">
       <AdminSidebar onLogout={handleLogout} />
 
       <main className="admin-dashboard-content">
-        <div className="dashboard-heading">
+        <div className="dashboard-heading"> 
           <div>
             <h1>Dashboard</h1>
             <p className="dashboard-welcome">
@@ -338,6 +339,7 @@ function DashboardPage() {
           </>
         )}
       </main>
+    </div>
     </div>
   );
 }
