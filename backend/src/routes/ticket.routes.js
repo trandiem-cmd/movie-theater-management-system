@@ -4,6 +4,7 @@ import { requireAuth } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
 import {
   getMyTickets,
+  getMyPendingBookings,
   getTicketHistory,
   getLoyaltyProgress,
   validateTicket,
@@ -16,6 +17,7 @@ const router = express.Router();
 router.use(requireAuth);
 
 router.get("/my-tickets", requireRole("customer"),getMyTickets);
+router.get("/pending-bookings", requireRole("customer"), getMyPendingBookings);
 router.get("/history", getTicketHistory);
 router.get("/loyalty", getLoyaltyProgress);
 

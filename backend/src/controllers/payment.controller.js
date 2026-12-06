@@ -47,7 +47,8 @@ export async function issueTickets(client, bookingId) {
     `SELECT
         allocation_id,
         booking_id,
-        status
+        status,
+        ticket_type
      FROM showtime_seat_allocations
      WHERE booking_id = $1
        AND status = 'booked'
@@ -72,15 +73,17 @@ export async function issueTickets(client, bookingId) {
       `INSERT INTO tickets (
           booking_id,
           allocation_id,
-          ticket_code
+          ticket_code,
+          ticket_type
        )
-       VALUES ($1, $2, $3)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (allocation_id) DO NOTHING
-       RETURNING ticket_id, ticket_code`,
+       RETURNING ticket_id, ticket_code, ticket_type`,
       [
         allocation.booking_id,
         allocation.allocation_id,
         ticketCode,
+        allocation.ticket_type,
       ]
     );
 

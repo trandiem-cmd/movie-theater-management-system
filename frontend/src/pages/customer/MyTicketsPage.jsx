@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import {
+  getMyPendingBookings,
   getMyTickets,
   getTicketHistory,
   getLoyaltyProgress,
@@ -9,10 +10,22 @@ import {
 
 import "./MyTicketsPage.css";
 
+// Format ticket type for display.
+const formatTicketType = (type) => {
+  const labels = {
+    adult: "Adult",
+    child: "Child",
+    wheelchair: "Wheelchair",
+  };
+
+  return labels[type?.toLowerCase()] || "N/A";
+};
+
 function MyTicketsPage() {
   const [tickets, setTickets] = useState([]);
   const [history, setHistory] = useState([]);
   const [loyalty, setLoyalty] = useState(null);
+  const [pendingBookings, setPendingBookings] = useState([]);
 
   const [qrCodes, setQrCodes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -24,29 +37,55 @@ function MyTicketsPage() {
         setLoading(true);
         setError("");
 
-        const [ticketData, historyData, loyaltyData] =
-          await Promise.all([
-            getMyTickets(),
-            getTicketHistory(),
-            getLoyaltyProgress(),
-          ]);
+        const [
+          pendingBookingData,
+          ticketData,
+          historyData,
+          loyaltyData,
+        ] = await Promise.all([
+          getMyPendingBookings(),
+          getMyTickets(),
+          getTicketHistory(),
+          getLoyaltyProgress(),
+        ]);
+
+        const myPendingBookings =
+          pendingBookingData.bookings ?? [];
 
         const myTickets = ticketData.tickets ?? [];
         const ticketHistory = historyData.tickets ?? [];
         const loyaltyProgress = loyaltyData.loyalty ?? null;
 
-        setTickets(Array.isArray(myTickets) ? myTickets : []);
-        setHistory(Array.isArray(ticketHistory) ? ticketHistory : []);
+        setPendingBookings(
+          Array.isArray(myPendingBookings)
+            ? myPendingBookings
+            : []
+        );
+
+        setTickets(
+          Array.isArray(myTickets) ? myTickets : []
+        );
+
+        setHistory(
+          Array.isArray(ticketHistory)
+            ? ticketHistory
+            : []
+        );
+
         setLoyalty(loyaltyProgress);
 
+        // Generate QR codes for upcoming tickets.
         const qrEntries = await Promise.all(
           (Array.isArray(myTickets) ? myTickets : []).map(
             async (ticket) => {
-              const qr = await QRCode.toDataURL(ticket.ticket_code, {
-                width: 220,
-                margin: 2,
-                errorCorrectionLevel: "H",
-              });
+              const qr = await QRCode.toDataURL(
+                ticket.ticket_code,
+                {
+                  width: 220,
+                  margin: 2,
+                  errorCorrectionLevel: "H",
+                }
+              );
 
               return [ticket.ticket_id, qr];
             }
@@ -65,7 +104,11 @@ function MyTicketsPage() {
   }, []);
 
   if (loading) {
-    return <div className="my-tickets-page">Loading tickets...</div>;
+    return (
+      <div className="my-tickets-page">
+        Loading tickets...
+      </div>
+    );
   }
 
   if (error) {
@@ -79,6 +122,108 @@ function MyTicketsPage() {
   return (
     <main className="my-tickets-page">
 
+      {/* Pending Bookings */}
+      <section className="pending-bookings-section">
+        <h2>Pending Bookings</h2>
+
+        {pendingBookings.length === 0 ? (
+          <p>You have no pending bookings.</p>
+        ) : (
+          <div className="pending-bookings-grid">
+            {pendingBookings.map((booking) => (
+              <article
+                className="pending-booking-card"
+                key={booking.booking_id}
+              >
+                <div className="pending-booking-header">
+                  <h3>{booking.movie_title}</h3>
+
+                  <span className="pending-status">
+                    Awaiting Payment
+                  </span>
+                </div>
+
+                <div className="pending-booking-info">
+                  <p>
+                    <strong>Booking code:</strong>{" "}
+                    {booking.booking_code}
+                  </p>
+
+                  <p>
+                    <strong>Showtime:</strong>{" "}
+                    {booking.start_time
+                      ? new Date(
+                          booking.start_time
+                        ).toLocaleString()
+                      : "N/A"}
+                  </p>
+
+                  <p>
+                    <strong>Cinema:</strong>{" "}
+                    {booking.theater_name || "N/A"}
+                  </p>
+
+                  <p>
+                    <strong>Room:</strong>{" "}
+                    {booking.room_name || "N/A"}
+                  </p>
+
+                  <div className="pending-seats">
+                    <strong>Seats:</strong>
+
+                    <div className="pending-seat-list">
+                      {booking.seats.map((seat) => (
+                        <span
+                          key={seat.allocation_id}
+                          className="seat-item"
+                        >
+                          {seat.wheelchair_space_number != null
+                            ? `Wheelchair space ${seat.wheelchair_space_number}`
+                            : `Row ${seat.seat_row}, Seat ${seat.seat_number}`}
+
+                          <span className="ticket-type">
+                            ({formatTicketType(
+                              seat.ticket_type
+                            )})
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p>
+                    <strong>Total amount:</strong>{" "}
+                    €{Number(
+                      booking.total_amount
+                    ).toFixed(2)}
+                  </p>
+
+                  <p>
+                    <strong>Payment method:</strong>{" "}
+                    Pay at cinema counter
+                  </p>
+
+                  <p>
+                    <strong>Payment deadline:</strong>{" "}
+                    {booking.expires_at
+                      ? new Date(
+                          booking.expires_at
+                        ).toLocaleString()
+                      : "N/A"}
+                  </p>
+                </div>
+
+                <p className="pending-booking-note">
+                  Please pay at the cinema counter before the
+                  booking expires.
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Upcoming Tickets */}
       <section className="tickets-section">
         <h2>Upcoming Tickets</h2>
 
@@ -95,19 +240,24 @@ function MyTicketsPage() {
                   <h3>{ticket.movie_title}</h3>
 
                   <p>
-                    <strong>Ticket code:</strong>{" "} <br></br>
+                    <strong>Ticket code:</strong>
+                    <br />
                     {ticket.ticket_code}
                   </p>
 
                   <p>
-                    <strong>Showtime:</strong>{" "} <br></br>
+                    <strong>Showtime:</strong>
+                    <br />
                     {ticket.start_time
-                      ? new Date(ticket.start_time).toLocaleString()
+                      ? new Date(
+                          ticket.start_time
+                        ).toLocaleString()
                       : "N/A"}
                   </p>
-                      <p>
-                    <strong>Cinema: </strong>
-                     {ticket.theater_name || "N/A"}
+
+                  <p>
+                    <strong>Cinema:</strong>{" "}
+                    {ticket.theater_name || "N/A"}
                   </p>
 
                   <p>
@@ -118,14 +268,23 @@ function MyTicketsPage() {
                   <p>
                     {ticket.wheelchair_space_number != null ? (
                       <>
-                        <strong>Wheelchair space:</strong> {ticket.wheelchair_space_number}
+                        <strong>Wheelchair space:</strong>{" "}
+                        {ticket.wheelchair_space_number}
                       </>
                     ) : (
                       <>
-                        <strong>Seat:</strong> {ticket.seat_number},
-                        <strong> Row:</strong> {ticket.seat_row}
+                        <strong>Seat:</strong>{" "}
+                        {ticket.seat_number ?? "N/A"},
+                        <strong> Row:</strong>{" "}
+                        {ticket.seat_row ?? "N/A"}
                       </>
                     )}
+
+                    <span className="ticket-type">
+                      ({formatTicketType(
+                        ticket.ticket_type
+                      )})
+                    </span>
                   </p>
                 </div>
 
@@ -135,6 +294,7 @@ function MyTicketsPage() {
                       src={qrCodes[ticket.ticket_id]}
                       alt={`QR code for ${ticket.ticket_code}`}
                     />
+
                     <p>Scan at the cinema</p>
                   </div>
                 )}
@@ -144,6 +304,7 @@ function MyTicketsPage() {
         )}
       </section>
 
+      {/* Ticket History */}
       <section className="ticket-history-section">
         <h2>Ticket History</h2>
 
@@ -158,22 +319,47 @@ function MyTicketsPage() {
               >
                 <div>
                   <h3>{ticket.movie_title}</h3>
-                  <p>Ticket: {ticket.ticket_code}</p>
+
+                  <p>
+                    Ticket: {ticket.ticket_code}
+                  </p>
+
                   <p>
                     Showtime:{" "}
                     {ticket.start_time
-                      ? new Date(ticket.start_time).toLocaleString()
+                      ? new Date(
+                          ticket.start_time
+                        ).toLocaleString()
                       : "N/A"}
                   </p>
-                  <p>Cinema: {ticket.theater_name || "N/A"}</p>
-                  <p>Room: {ticket.room_name || "N/A"}</p>
+
+                  <p>
+                    Cinema: {ticket.theater_name || "N/A"}
+                  </p>
+
+                  <p>
+                    Room: {ticket.room_name || "N/A"}
+                  </p>
+
                   <p>
                     {ticket.wheelchair_space_number != null ? (
-                      <>Wheelchair space: {ticket.wheelchair_space_number}</>
+                      <>
+                        Wheelchair space:{" "}
+                        {ticket.wheelchair_space_number}
+                      </>
                     ) : (
-                      <>Seat: {ticket.seat_number ?? "N/A"}, Row: {ticket.seat_row ?? "N/A"}</>
+                      <>
+                        Seat: {ticket.seat_number ?? "N/A"},
+                        Row: {ticket.seat_row ?? "N/A"}
+                      </>
                     )}
-                </p>
+
+                    <span className="ticket-type">
+                      ({formatTicketType(
+                        ticket.ticket_type
+                      )})
+                    </span>
+                  </p>
                 </div>
 
                 <div className="history-status">
@@ -187,26 +373,34 @@ function MyTicketsPage() {
           </div>
         )}
       </section>
-            <section className="loyalty-section">
+
+      {/* Loyalty Progress */}
+      <section className="loyalty-section">
         <h2>Loyalty Progress</h2>
 
         {loyalty && (
           <>
             <p>
               Qualified tickets:{" "}
-              <strong>{loyalty.totalTickets ?? 0}</strong>
+              <strong>
+                {loyalty.totalTickets ?? 0}
+              </strong>
             </p>
 
             <p>
               Tickets until next reward:{" "}
-              <strong>{loyalty.ticketsUntilReward ?? 10}</strong>
+              <strong>
+                {loyalty.ticketsUntilReward ?? 10}
+              </strong>
             </p>
 
             <div className="loyalty-progress-track">
               <div
                 className="loyalty-progress-fill"
                 style={{
-                  width: `${loyalty.progressPercentage ?? 0}%`,
+                  width: `${
+                    loyalty.progressPercentage ?? 0
+                  }%`,
                 }}
               />
             </div>

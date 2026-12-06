@@ -16,7 +16,7 @@ function sendError(res, status, message) {
 }
 
 function generateBookingCode() {
-  return `RIO-${Date.now()}-${randomBytes(3)
+  return `RIO-${randomBytes(3)
     .toString("hex")
     .toUpperCase()}`;
 }
@@ -41,6 +41,7 @@ export async function createBooking(req, res) {
     reservationId,
     bookingType,
     tickets,
+    ticketAssignments,
     customerEmail,
   } = req.body || {};
 
@@ -54,33 +55,149 @@ export async function createBooking(req, res) {
     return sendError(res, 400, "Invalid booking type");
   }
 
-  // 3. Validate ticket quantities.
-  const {
-    regular,
-    child,
-    wheelchair,
-  } = tickets || {};
+// 3. Validate ticket assignments.
+if (
+  !Array.isArray(ticketAssignments) ||
+  ticketAssignments.length < 1 ||
+  ticketAssignments.length > 6
+) {
+  return sendError(
+    res,
+    400,
+    "Select between one and six tickets"
+  );
+}
 
-  if (
-    !isValidQuantity(regular) ||
-    !isValidQuantity(child) ||
-    !isValidQuantity(wheelchair)
-  ) {
-    return sendError(res, 400, "Invalid ticket quantities");
+const allowedTicketTypes = [
+  "adult",
+  "child",
+  "wheelchair",
+];
+
+const seenSeatIds = new Set();
+const seenWheelchairIds = new Set();
+
+for (const assignment of ticketAssignments) {
+  if (!assignment || typeof assignment !== "object") {
+    return sendError(res, 400, "Invalid ticket assignment");
   }
 
-  const totalTickets = regular + child + wheelchair;
+  const {
+    seatId,
+    wheelchairSpaceId,
+    ticketType,
+  } = assignment;
 
-  if (totalTickets < 1 || totalTickets > 6) {
+  if (!allowedTicketTypes.includes(ticketType)) {
+    return sendError(res, 400, "Invalid ticket type");
+  }
+
+  const hasSeatId = seatId != null;
+  const hasWheelchairId = wheelchairSpaceId != null;
+
+  if (hasSeatId === hasWheelchairId) {
     return sendError(
       res,
       400,
-      "Select between one and six tickets"
+      "Each ticket must reference exactly one seat or wheelchair space"
     );
   }
 
  // Get current logged-in user.
 const sessionUserId = req.session?.user?.user_id ?? null;
+  if (hasSeatId) {
+    if (!isValidId(seatId)) {
+      return sendError(res, 400, "Invalid seat ID");
+    }
+
+    if (ticketType === "wheelchair") {
+      return sendError(
+        res,
+        400,
+        "A normal seat cannot have wheelchair ticket type"
+      );
+    }
+
+    if (seenSeatIds.has(seatId)) {
+      return sendError(res, 400, "Duplicate seat assignment");
+    }
+
+    seenSeatIds.add(seatId);
+  }
+
+  if (hasWheelchairId) {
+    if (!isValidId(wheelchairSpaceId)) {
+      return sendError(
+        res,
+        400,
+        "Invalid wheelchair space ID"
+      );
+    }
+
+    if (ticketType !== "wheelchair") {
+      return sendError(
+        res,
+        400,
+        "A wheelchair space must have wheelchair ticket type"
+      );
+    }
+
+    if (seenWheelchairIds.has(wheelchairSpaceId)) {
+      return sendError(
+        res,
+        400,
+        "Duplicate wheelchair space assignment"
+      );
+    }
+
+    seenWheelchairIds.add(wheelchairSpaceId);
+  }
+}
+
+// Calculate quantities from assignments.
+const adultCount = ticketAssignments.filter(
+  (item) => item.ticketType === "adult"
+).length;
+
+const childCount = ticketAssignments.filter(
+  (item) => item.ticketType === "child"
+).length;
+
+const wheelchairCount = ticketAssignments.filter(
+  (item) => item.ticketType === "wheelchair"
+).length;
+
+const totalTickets = ticketAssignments.length;
+
+// Validate counts sent by frontend for consistency.
+const {
+  regular,
+  child,
+  wheelchair,
+} = tickets || {};
+
+if (
+  !isValidQuantity(regular) ||
+  !isValidQuantity(child) ||
+  !isValidQuantity(wheelchair)
+) {
+  return sendError(res, 400, "Invalid ticket quantities");
+}
+
+if (
+  regular !== adultCount ||
+  child !== childCount ||
+  wheelchair !== wheelchairCount
+) {
+  return sendError(
+    res,
+    400,
+    "Ticket quantities do not match ticket assignments"
+  );
+}
+
+  // 4. Get current logged-in user.
+  const sessionUserId = req.session?.user?.user_id ?? null;
 
 const isStaffUser = ["staff", "admin"].includes(
   String(req.session?.user?.role || "").toLowerCase()
@@ -370,11 +487,11 @@ if (
       (item) => item.wheelchair_space_id != null
     );
 
-    // 12. Verify ticket quantities against held allocations.
+    // 12. Verify ticket assignments against held allocations.
     if (
-      normalSeats.length !== regular + child ||
-      wheelchairSpaces.length !== wheelchair ||
-      allocations.length !== totalTickets
+      allocations.length !== totalTickets ||
+      normalSeats.length !== adultCount + childCount ||
+      wheelchairSpaces.length !== wheelchairCount
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -382,34 +499,83 @@ if (
       return sendError(
         res,
         400,
-        "Ticket quantities do not match reserved seats"
+        "Ticket assignments do not match reserved seats"
       );
     }
 
-    // 13. Assign ticket types deterministically.
+    // 13. Match assignments with actual database allocations.
+    const seatAllocationMap = new Map(
+      normalSeats.map((allocation) => [
+        Number(allocation.seat_id),
+        allocation,
+      ])
+    );
+
+    const wheelchairAllocationMap = new Map(
+      wheelchairSpaces.map((allocation) => [
+        Number(allocation.wheelchair_space_id),
+        allocation,
+      ])
+    );
+
+    const assignedAllocationIds = new Set();
     const ticketAllocations = [];
 
-    let normalIndex = 0;
+    for (const assignment of ticketAssignments) {
+      let allocation;
 
-    for (let i = 0; i < regular; i++) {
-      ticketAllocations.push({
-        ...normalSeats[normalIndex++],
-        ticketType: "regular",
-      });
-    }
+      if (assignment.seatId != null) {
+        allocation = seatAllocationMap.get(
+          Number(assignment.seatId)
+        );
+      } else {
+        allocation = wheelchairAllocationMap.get(
+          Number(assignment.wheelchairSpaceId)
+        );
+      }
 
-    for (let i = 0; i < child; i++) {
-      ticketAllocations.push({
-        ...normalSeats[normalIndex++],
-        ticketType: "child",
-      });
-    }
+      if (!allocation) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
 
-    for (const allocation of wheelchairSpaces) {
+        return sendError(
+          res,
+          400,
+          "A selected seat does not belong to this reservation"
+        );
+      }
+
+      const allocationId = Number(allocation.allocation_id);
+
+      if (assignedAllocationIds.has(allocationId)) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return sendError(
+          res,
+          400,
+          "A reserved seat has been assigned more than once"
+        );
+      }
+
+      assignedAllocationIds.add(allocationId);
+
       ticketAllocations.push({
         ...allocation,
-        ticketType: "wheelchair",
+        ticketType: assignment.ticketType,
       });
+    }
+
+    // Every held allocation must be assigned exactly once.
+    if (assignedAllocationIds.size !== allocations.length) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return sendError(
+        res,
+        400,
+        "Some reserved seats have not been assigned"
+      );
     }
 
     // 14. Calculate ticket prices.
@@ -479,20 +645,29 @@ if (
           reservation_id,
           booking_code,
           total_amount,
+          adult_count,
+          child_count,
+          wheelchair_count,
           status,
           payment_status,
           expires_at
-       )
-       VALUES ($1, $2, 0, 'pending', 'unpaid', $3)
-       RETURNING
+      )
+      VALUES ($1, $2, 0, $3, $4, $5, 'pending', 'unpaid', $6)
+      RETURNING
           booking_id,
           booking_code,
+          adult_count,
+          child_count,
+          wheelchair_count,
           status,
           payment_status,
           expires_at`,
       [
         reservationId,
         generateBookingCode(),
+        adultCount,
+        childCount,
+        wheelchairCount,
         showtime.booking_expires_at,
       ]
     );
@@ -591,10 +766,11 @@ if (
              base_price = $2,
              final_price = $3,
              applied_policies = $4::jsonb,
+             ticket_type = $5,
              expires_at = NULL
-         WHERE allocation_id = $5
-           AND reservation_id = $6
-           AND showtime_id = $7
+         WHERE allocation_id = $6
+           AND reservation_id = $7
+           AND showtime_id = $8
            AND status = 'held'
          RETURNING allocation_id`,
         [
@@ -602,6 +778,7 @@ if (
           fromCents(allocation.basePriceCents),
           fromCents(allocation.finalPriceCents),
           JSON.stringify(allocation.policies),
+          allocation.ticketType,
           allocation.allocation_id,
           reservationId,
           reservation.showtime_id,
