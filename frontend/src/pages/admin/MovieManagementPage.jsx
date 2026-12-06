@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -14,8 +13,8 @@ import {
 
 import "./MovieManagementPage.css";
 import AdminSidebar from "../../pages/admin/adminSidebar";
-
-const API_URL = "/api/admin/movies";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_URL = `${BASE_URL}/admin/movies`;
 const PAGE_SIZE = 4;
 
 const emptyForm = {
@@ -130,7 +129,7 @@ function AdminMoviePage() {
     try {
       const response = await fetch(`${API_URL}?page=1&limit=100`, {
         method: "GET",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       const data = await response.json();
@@ -241,8 +240,8 @@ function AdminMoviePage() {
 
     try {
       const response = await fetch(
-        `/api/admin/movies/tmdb/search?q=${encodeURIComponent(tmdbSearch.trim())}`,
-        { credentials: "same-origin" }
+        `${API_URL}/tmdb/search?q=${encodeURIComponent(tmdbSearch.trim())}`,
+        { credentials: "include" }
       );
 
       if (response.status === 401) {
@@ -277,8 +276,8 @@ function AdminMoviePage() {
 
     try {
       const response = await fetch(
-        `/api/admin/movies/tmdb/${movie.id}`,
-        { credentials: "same-origin" }
+        `${API_URL}/tmdb/${movie.id}`,
+        { credentials: "include" }
       );
 
       if (response.status === 401) {
@@ -475,9 +474,9 @@ function AdminMoviePage() {
   // Log out using the existing session authentication.
   async function handleLogout() {
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch(`${BASE_URL}/auth/logout`, {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       if (!response.ok) {

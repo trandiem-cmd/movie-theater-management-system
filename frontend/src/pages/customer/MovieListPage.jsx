@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import MovieCard from "../../components/movie/MovieCard";
 import astronautBanner from "../../assets/astronaut-banner.png";
 import "./MovieListPage.css";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 function MovieListPage() {
   const [search, setSearch] = useState("");
@@ -30,7 +31,7 @@ function MovieListPage() {
         setApiError("");
 
             const response = await fetch(
-      "http://localhost:3001/api/movies?page=1&limit=100"
+      `${BASE_URL}/movies?page=1&limit=100`
     );
         if (!response.ok) {
           throw new Error("Failed to fetch movies");

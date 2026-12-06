@@ -10,8 +10,8 @@ import {
   Trash2,
   CalendarDays,
 } from "lucide-react";
-
-const SHOWTIMES_API = "/api/admin/showtimes";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const SHOWTIMES_API = `${BASE_URL}/admin/showtimes`;
 const PAGE_SIZE = 5;
 
 export default function ShowtimeManagementPage() {
