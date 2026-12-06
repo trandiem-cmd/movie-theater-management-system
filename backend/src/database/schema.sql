@@ -273,10 +273,9 @@ CREATE TABLE showtime_seat_allocations (
             AND final_price IS NOT NULL
         )
         OR
-        (
+                (
             status = 'released'
             AND reservation_id IS NULL
-            AND booking_id IS NULL
             AND expires_at IS NULL
         )
     ),
@@ -299,11 +298,13 @@ CREATE TABLE showtime_seat_allocations (
 
 CREATE UNIQUE INDEX uq_showtime_seat
 ON showtime_seat_allocations(showtime_id, seat_id)
-WHERE seat_id IS NOT NULL;
+WHERE seat_id IS NOT NULL
+  AND status IN ('held', 'booked');
 
 CREATE UNIQUE INDEX uq_showtime_wheelchair
 ON showtime_seat_allocations(showtime_id, wheelchair_space_id)
-WHERE wheelchair_space_id IS NOT NULL;
+WHERE wheelchair_space_id IS NOT NULL
+  AND status IN ('held', 'booked');
 
 CREATE INDEX idx_allocations_reservation
 ON showtime_seat_allocations(reservation_id);

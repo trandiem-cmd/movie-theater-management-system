@@ -282,3 +282,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Add spacing between showtime details and Select Seat. */
+.customer-showtimes .movie-detail-showtime-btn {
+  margin-top: 15px;
+}

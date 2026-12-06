@@ -2,6 +2,7 @@ import express from "express";
 import {
   createBooking,
   cancelBooking,
+  cancelCustomerBooking,
 } from "../controllers/booking.controller.js";
 import { confirmCounterPayment } from "../controllers/counterPayment.controller.js";
 import { getBookings } from "../controllers/adminBooking.controller.js";
@@ -27,6 +28,13 @@ router.patch(
   "/:id/cancel",
   requireRole("staff", "admin"),
   cancelBooking
+);
+
+// Cancel a pending and unpaid booking - Registered customers only.
+router.patch(
+  "/:id/customer-cancel",
+  requireRole("customer"),
+  cancelCustomerBooking
 );
 
 export default router;

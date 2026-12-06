@@ -265,7 +265,8 @@ const isStaffCounterReservation = req.isStaffCounterReservation === true;
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, seat_id)
-         WHERE seat_id IS NOT NULL
+        WHERE seat_id IS NOT NULL
+        AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -303,7 +304,8 @@ const isStaffCounterReservation = req.isStaffCounterReservation === true;
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, wheelchair_space_id)
-         WHERE wheelchair_space_id IS NOT NULL
+        WHERE wheelchair_space_id IS NOT NULL
+        AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -312,7 +314,7 @@ const isStaffCounterReservation = req.isStaffCounterReservation === true;
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
+         WHERE showtime_seat_allocations.status = 'held'
          RETURNING allocation_id`,
         [
           showtimeId,
@@ -583,7 +585,8 @@ export async function updateReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, seat_id)
-         WHERE seat_id IS NOT NULL
+          WHERE seat_id IS NOT NULL
+          AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -592,9 +595,8 @@ export async function updateReservation(req, res) {
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
-            OR (showtime_seat_allocations.status = 'held'
-                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+        WHERE showtime_seat_allocations.status = 'held'
+        AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id
          RETURNING allocation_id`,
         [
           showtimeId,
@@ -618,7 +620,8 @@ export async function updateReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, wheelchair_space_id)
-         WHERE wheelchair_space_id IS NOT NULL
+          WHERE wheelchair_space_id IS NOT NULL
+          AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -627,9 +630,8 @@ export async function updateReservation(req, res) {
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
-            OR (showtime_seat_allocations.status = 'held'
-                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+        WHERE showtime_seat_allocations.status = 'held'
+          AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id
          RETURNING allocation_id`,
         [
           showtimeId,

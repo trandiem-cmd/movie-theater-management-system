@@ -221,6 +221,7 @@ export async function validateTicket(req, res) {
       SELECT
         t.ticket_id,
         t.ticket_code,
+        a.ticket_type,
         t.validated_at,
         b.booking_id,
         b.status AS booking_status,

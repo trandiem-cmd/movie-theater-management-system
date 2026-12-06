@@ -243,6 +243,13 @@ function StaffTicketValidationPage() {
                 ? `Row ${ticket.seat_row}, Seat ${ticket.seat_number}`
                 : "Not available"}
             </p>
+            <p>
+  <strong>Ticket Type:</strong>{" "}
+  {ticket.ticket_type
+    ? ticket.ticket_type.charAt(0).toUpperCase() +
+      ticket.ticket_type.slice(1).toLowerCase()
+    : "Not available"}
+</p>
           </div>
         )}
       </div>

@@ -433,8 +433,6 @@ async function confirmCancelBooking() {
             <option value="confirmed">Confirmed</option>
             <option value="cancelled">Cancelled</option>
           </select>
-
-          <span>{filteredBookings.length} booking(s)</span>
         </div>
 
         {lastUpdated && (

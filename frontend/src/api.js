@@ -834,6 +834,19 @@ export const cancelBooking = async (bookingId) => {
   return handleResponse(response, "Failed to cancel booking");
 };
 
+// Cancel a pending and unpaid booking (Registered customer).
+export const cancelCustomerBooking = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/customer-cancel`,
+    {
+      method: "PATCH",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to cancel booking");
+};
+
 /* My Tickets */
 
 // Get upcoming tickets
@@ -1045,9 +1058,7 @@ export const getMyCorporateBookings = async () => {
 
 
 
-// =====================================
 // ADMIN CORPORATE BOOKING MANAGEMENT
-// =====================================
 
 // Get all corporate booking requests (Admin).
 export const getAdminCorporateBookings = async () => {

@@ -6,6 +6,7 @@ import {
   getMyTickets,
   getTicketHistory,
   getLoyaltyProgress,
+  cancelCustomerBooking,
 } from "../../api";
 
 import "./MyTicketsPage.css";
@@ -26,6 +27,10 @@ function MyTicketsPage() {
   const [history, setHistory] = useState([]);
   const [loyalty, setLoyalty] = useState(null);
   const [pendingBookings, setPendingBookings] = useState([]);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [selectedBookingId, setSelectedBookingId] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
 
   const [qrCodes, setQrCodes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -103,6 +108,39 @@ function MyTicketsPage() {
     loadData();
   }, []);
 
+   // Open the cancellation confirmation modal.
+  const handleCancelBooking = (bookingId) => {
+    setSelectedBookingId(bookingId);
+    setShowCancelModal(true);
+  };
+
+    // Confirm and process booking cancellation.
+  const confirmCancelBooking = async () => {
+    if (!selectedBookingId) return;
+
+    try {
+      setCancelling(true);
+      setSuccessMessage("");
+      setError("");
+
+      await cancelCustomerBooking(selectedBookingId);
+
+      setShowCancelModal(false);
+      setSelectedBookingId(null);
+      setSuccessMessage("Your booking has been cancelled successfully.");
+
+      try {
+        const pendingBookingData = await getMyPendingBookings();
+        setPendingBookings(pendingBookingData.bookings ?? []);
+      } catch (refreshError) {
+        console.error("Failed to refresh pending bookings:", refreshError);
+      }
+    } catch (err) {
+      setError(err.message || "Failed to cancel booking.");
+    } finally {
+      setCancelling(false);
+    }
+  };
   if (loading) {
     return (
       <div className="my-tickets-page">
@@ -121,6 +159,11 @@ function MyTicketsPage() {
 
   return (
     <main className="my-tickets-page">
+      {successMessage && (
+  <p className="booking-success-message">
+    {successMessage}
+  </p>
+)}
 
       {/* Pending Bookings */}
       <section className="pending-bookings-section">
@@ -217,6 +260,14 @@ function MyTicketsPage() {
                   Please pay at the cinema counter before the
                   booking expires.
                 </p>
+
+                <button
+                type="button"
+                className="cancel-booking-button"
+                onClick={() => handleCancelBooking(booking.booking_id)}
+              >
+                Cancel Booking
+              </button>
               </article>
             ))}
           </div>
@@ -411,6 +462,43 @@ function MyTicketsPage() {
           </>
         )}
       </section>
+            {/* Booking Cancellation Confirmation Modal */}
+      {showCancelModal && (
+        <div className="cancel-modal-overlay">
+          <div className="cancel-modal">
+            <h2>Cancel Booking?</h2>
+
+            <p>
+              Are you sure you want to cancel this booking?
+              This action cannot be undone, and all seats in
+              this booking will be released.
+            </p>
+
+            <div className="cancel-modal-actions">
+              <button
+                type="button"
+                className="cancel-modal-back-button"
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setSelectedBookingId(null);
+                }}
+                disabled={cancelling}
+              >
+                Go Back
+              </button>
+
+              <button
+                type="button"
+                className="cancel-modal-confirm-button"
+                onClick={confirmCancelBooking}
+                disabled={cancelling}
+              >
+                {cancelling ? "Cancelling..." : "Yes, Cancel Booking"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

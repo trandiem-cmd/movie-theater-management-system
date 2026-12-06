@@ -952,7 +952,6 @@ if (
     }
   }
 }
-
 // PATCH /api/bookings/:id/cancel
 // Cancel a booking by authorized Staff or Admin.
 export async function cancelBooking(req, res) {
@@ -993,12 +992,32 @@ export async function cancelBooking(req, res) {
       return sendError(res, 409, "This booking cannot be cancelled");
     }
 
-    // Keep the payment record and payment status unchanged.
+    // Cancel the booking while preserving payment history.
     await client.query(
       `UPDATE bookings
        SET status = 'cancelled',
            updated_at = NOW()
        WHERE booking_id = $1`,
+      [bookingId]
+    );
+
+    // Release seats while preserving ticket and booking history.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE booking_id = $1
+         AND status = 'booked'`,
+      [bookingId]
+    );
+
+    // Release Loyalty claims belonging to this booking.
+    await client.query(
+      `UPDATE loyalty_discount_claims
+       SET status = 'released'
+       WHERE booking_id = $1
+         AND status = 'claimed'`,
       [bookingId]
     );
 
@@ -1017,6 +1036,107 @@ export async function cancelBooking(req, res) {
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("Booking cancellation failed:", error);
+
+    return sendError(res, 500, "Failed to cancel booking");
+  } finally {
+    client.release();
+  }
+}
+
+// PATCH /api/bookings/:id/customer-cancel
+// Cancel a customer's own pending and unpaid booking.
+export async function cancelCustomerBooking(req, res) {
+  const bookingId = Number(req.params.id);
+  const userId = req.session?.user?.user_id;
+
+  if (!isValidId(bookingId)) {
+    return sendError(res, 400, "Invalid booking ID");
+  }
+
+  if (!userId) {
+    return sendError(res, 401, "Please sign in to cancel this booking");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the booking and verify customer ownership.
+    const result = await client.query(
+      `SELECT b.booking_id, b.status, b.payment_status
+       FROM bookings b
+       JOIN reservations r
+         ON r.reservation_id = b.reservation_id
+       WHERE b.booking_id = $1
+         AND r.user_id = $2
+       FOR UPDATE OF b`,
+      [bookingId, userId]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Booking not found");
+    }
+
+    const booking = result.rows[0];
+
+    if (
+      booking.status !== "pending" ||
+      booking.payment_status !== "unpaid"
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(
+        res,
+        409,
+        "Only pending and unpaid bookings can be cancelled online"
+      );
+    }
+
+    // Cancel the booking while preserving payment history.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE booking_id = $1`,
+      [bookingId]
+    );
+
+    // Release seats while preserving booking history.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE booking_id = $1
+         AND status = 'booked'`,
+      [bookingId]
+    );
+
+    // Release Loyalty claims belonging to this booking.
+    await client.query(
+      `UPDATE loyalty_discount_claims
+       SET status = 'released'
+       WHERE booking_id = $1
+         AND status = 'claimed'`,
+      [bookingId]
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: {
+        bookingId,
+        status: "cancelled",
+        paymentStatus: booking.payment_status,
+        refundProcessed: false,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Customer booking cancellation failed:", error);
 
     return sendError(res, 500, "Failed to cancel booking");
   } finally {
