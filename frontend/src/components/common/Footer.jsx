@@ -37,11 +37,12 @@ function Footer() {
         </div>
 
         <div className="footer-column">
-          <h4>BUSINESS</h4>
-          <a href="/private-screening">Private Screening</a>
-          <a href="/corporate">Company Inquiries</a>
-          <a href="/contact">Contact Our Team</a>
-        </div>
+        <h4>BUSINESS</h4>
+        <a href="/corporate">Corporate Booking</a>
+        <a href="/corporate#corporate-services">Corporate Services</a>
+        <a href="/corporate#corporate-inquiry">Contact Corporate Team</a>
+      </div>
+
       </div>
     </footer>
   );

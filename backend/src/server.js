@@ -23,6 +23,7 @@ import { cleanupExpiredReservations } from "./scripts/reservationCleanup.js";
 import counterPaymentRoutes from "./routes/counterPayment.routes.js";
 import { cleanupExpiredCounterBookings } from "./controllers/counterPayment.controller.js";
 import ticketRoutes from "./routes/ticket.routes.js";
+import corporateBookingRoutes from "./routes/corporateBooking.routes.js";
 
 dotenv.config();
 
@@ -44,6 +45,8 @@ app.use(
     credentials: true,
   })
 );
+
+
 
 // Request logger
 app.use((req, _res, next) => {
@@ -118,9 +121,12 @@ app.get("/api/health", async (_req, res) => {
 // API routes
 app.use("/api/movies", movieRoutes);
 
+// Corporate Booking
+app.use("/api/corporate-bookings", corporateBookingRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
+
 
 // Seat Management
 app.use("/api/rooms", seatRoutes);

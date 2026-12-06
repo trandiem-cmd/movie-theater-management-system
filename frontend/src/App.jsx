@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Footer from "./components/common/Footer";
 import Header from "./components/common/Header";
@@ -44,6 +44,9 @@ import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
 import AdminTicketValidationPage from "./pages/admin/AdminTicketValidationPage";
 import AdminReservationsPage from "./pages/admin/AdminReservationsPage";
 
+import CorporateBookingsPage from "./pages/customer/CorporateBookingsPage";
+import AdminCorporateBookingManagementPage from "./pages/admin/AdminCorporateBookingManagementPage";
+
 import "./App.css";
 
 
@@ -58,6 +61,12 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/movies" element={<MovieListPage />} />
           <Route path="/movies/:id" element={<MovieDetailPage />} />
+
+          <Route path="/corporate" element={<CorporateBookingsPage />} />
+          <Route
+            path="/private-screening"
+            element={<Navigate to="/corporate" replace />}
+          />
 
 
           <Route path="/theaters" element={<TheaterListPage />} />
@@ -118,6 +127,10 @@ function App() {
                 path="/admin/bookings"
                 element={<BookingManagementPage />}
               />
+              <Route
+              path="/admin/corporate-bookings"
+              element={<AdminCorporateBookingManagementPage />}
+            />
               <Route
                path="/admin/ticket-validation"
                element={<AdminTicketValidationPage />}

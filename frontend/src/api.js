@@ -1005,3 +1005,108 @@ export const getValidatedTicketsToday = async () => {
   return data;
 };
 
+
+
+
+// Submit a corporate booking request.
+export const createCorporateBooking = async (bookingData) => {
+  const response = await fetch(`${BASE_URL}/corporate-bookings`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(bookingData),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to submit corporate booking request"
+    );
+  }
+
+  return data;
+};
+
+// Get the logged-in customer's corporate booking requests.
+export const getMyCorporateBookings = async () => {
+  const response = await fetch(`${BASE_URL}/corporate-bookings/my`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(
+    response,
+    "Failed to load your corporate booking requests"
+  );
+};
+
+
+
+// =====================================
+// ADMIN CORPORATE BOOKING MANAGEMENT
+// =====================================
+
+// Get all corporate booking requests (Admin).
+export const getAdminCorporateBookings = async () => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to load corporate booking requests"
+  );
+};
+
+// Update a corporate booking request status and admin note.
+export const updateAdminCorporateBooking = async (
+  bookingId,
+  updateData
+) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings/${bookingId}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to update corporate booking request"
+  );
+};
+
+// Send an email to a corporate booking customer (Admin).
+export const sendCorporateBookingEmail = async (
+  bookingId,
+  emailData
+) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings/${bookingId}/email`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(emailData),
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to send email to customer"
+  );
+};
