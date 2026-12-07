@@ -256,6 +256,13 @@ useEffect(() => {
       } catch (err) {
         if (cancelled) return;
 
+        if (err.status === 401) {
+          setCurrentUser(null);
+          setCustomerType("guest");
+          setError("");
+          goToStep("sign-in", 2);
+          return;
+        }
         setError(
           err.message ||
             "Could not check your sign-in status. Please try again."
