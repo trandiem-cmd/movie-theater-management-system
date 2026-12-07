@@ -894,3 +894,62 @@ select {
     flex: 1 1 auto;
   }
 }
+/* ========================================
+   MOVIE SEARCH + STATUS FILTER
+======================================== */
+
+.movie-filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.movie-filters .movie-search {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.movie-status-filter {
+  width: 200px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #725817;
+  border-radius: 6px;
+  outline: none;
+  background: #080808;
+  color: #d6a32c;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.movie-status-filter:hover,
+.movie-status-filter:focus {
+  border-color: #d6a32c;
+  box-shadow: 0 0 5px #725817;
+}
+
+.movie-status-filter option {
+  background: #111;
+  color: #ddd;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .movie-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .movie-filters .movie-search {
+    width: 100%;
+  }
+
+  .movie-status-filter {
+    width: 100%;
+  }
+}

@@ -15,12 +15,11 @@ export async function getAdminMovies(req, res) {
       !Number.isSafeInteger(page) ||
       page < 1 ||
       !Number.isSafeInteger(limit) ||
-      limit < 1 ||
-      limit > 100
+      limit < 1
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid pagination parameters. Limit must be between 1 and 100.",
+        message: "Invalid pagination parameters",
       });
     }
 
@@ -32,14 +31,31 @@ export async function getAdminMovies(req, res) {
     const totalPages = Math.ceil(totalItems / limit);
 
     const result = await pool.query(
-      `SELECT *
-       FROM movies
-       ORDER BY movie_id DESC
-       LIMIT $1 OFFSET $2`,
+      `
+        SELECT
+          movies.*,
+          CASE
+            WHEN release_date IS NULL
+              THEN 'unknown'
+
+            WHEN (NOW() AT TIME ZONE 'Europe/Helsinki')::date < release_date
+              THEN 'coming_soon'
+
+            WHEN end_date IS NOT NULL
+              AND (NOW() AT TIME ZONE 'Europe/Helsinki')::date > end_date
+              THEN 'ended'
+
+            ELSE 'now_showing'
+          END AS computed_status
+        FROM movies
+        ORDER BY movie_id DESC
+        LIMIT $1
+        OFFSET $2
+      `,
       [limit, (page - 1) * limit]
     );
 
-    return res.status(200).json({
+    return res.json({
       success: true,
       data: {
         items: result.rows,
@@ -52,7 +68,7 @@ export async function getAdminMovies(req, res) {
       },
     });
   } catch (error) {
-    console.error("Admin: Error fetching movies:", error);
+    console.error("Error fetching admin movies:", error);
 
     return res.status(500).json({
       success: false,
@@ -150,7 +166,7 @@ export async function createMovie(req, res) {
         poster_url,
         trailer_url,
         release_date,
-        status
+        end_date
       )
       VALUES (
         $1, $2, $3, $4, $5, $6, $7,
@@ -171,7 +187,7 @@ export async function createMovie(req, res) {
         movie.poster_url,
         movie.trailer_url,
         movie.release_date,
-        movie.status,
+        movie.end_date,
       ]
     );
 
@@ -217,8 +233,107 @@ export async function updateMovie(req, res) {
     });
   }
 
+  const movie = validation.value;
+  const client = await pool.connect();
+
+  let transactionStarted = false;
+
   try {
-    const movie = validation.value;
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    // Lock movie row to serialize date updates with showtime operations.
+    const existingResult = await client.query(
+      `SELECT movie_id, release_date, end_date
+       FROM movies
+       WHERE movie_id = $1
+       FOR UPDATE`,
+      [id]
+    );
+
+    if (existingResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(404).json({
+        success: false,
+        message: "Movie not found",
+      });
+    }
+
+    const existingMovie = existingResult.rows[0];
+
+    // Merge submitted dates with existing database values.
+    const newReleaseDate = Object.hasOwn(movie, "release_date")
+      ? movie.release_date
+      : existingMovie.release_date;
+
+    const newEndDate = Object.hasOwn(movie, "end_date")
+      ? movie.end_date
+      : existingMovie.end_date;
+
+    // Validate the final date range after merging.
+    if (
+      newReleaseDate &&
+      newEndDate &&
+      newEndDate < newReleaseDate
+    ) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(400).json({
+        success: false,
+        message: "End date cannot be earlier than release date",
+      });
+    }
+
+    // Only check showtimes when one of the movie dates is being changed.
+    if (
+      Object.hasOwn(movie, "release_date") ||
+      Object.hasOwn(movie, "end_date")
+    ) {
+      const affectedResult = await client.query(
+        `SELECT
+           showtime_id,
+           start_time,
+           end_time,
+           status
+         FROM showtimes
+         WHERE movie_id = $1
+           AND status = 'scheduled'
+           AND (
+             (
+               $2::date IS NOT NULL
+               AND start_time <
+                 ($2::date::timestamp AT TIME ZONE 'Europe/Helsinki')
+             )
+             OR
+             (
+               $3::date IS NOT NULL
+               AND end_time >=
+                 (($3::date + 1)::timestamp AT TIME ZONE 'Europe/Helsinki')
+             )
+           )
+         ORDER BY start_time`,
+        [id, newReleaseDate, newEndDate]
+      );
+
+      if (affectedResult.rows.length > 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(409).json({
+          success: false,
+          message:
+            "Cannot update movie dates because some scheduled showtimes would become invalid.",
+          data: {
+            affectedShowtimes: affectedResult.rows,
+          },
+        });
+      }
+    }
+
+    // Build UPDATE dynamically from validated fields.
     const fields = Object.keys(movie);
     const values = Object.values(movie);
 
@@ -228,7 +343,7 @@ export async function updateMovie(req, res) {
 
     values.push(id);
 
-    const result = await pool.query(
+    const result = await client.query(
       `UPDATE movies
        SET ${setClauses.join(", ")},
            updated_at = NOW()
@@ -237,12 +352,8 @@ export async function updateMovie(req, res) {
       values
     );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Movie not found",
-      });
-    }
+    await client.query("COMMIT");
+    transactionStarted = false;
 
     return res.status(200).json({
       success: true,
@@ -250,7 +361,11 @@ export async function updateMovie(req, res) {
       data: result.rows[0],
     });
   } catch (error) {
-    console.error("Admin: Error updating movie:", error);
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
+
+    console.error("Update movie error:", error);
 
     if (error.code === "23505") {
       return res.status(409).json({
@@ -259,10 +374,19 @@ export async function updateMovie(req, res) {
       });
     }
 
+    if (error.code === "23514") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid movie data",
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Failed to update movie",
     });
+  } finally {
+    client.release();
   }
 }
 
