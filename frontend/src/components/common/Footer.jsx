@@ -1,48 +1,99 @@
-import logo from "../../assets/rio-logo.png";
+
+import { useState } from "react";
 import "./Footer.css";
 
+const footerSections = [
+  {
+    title: "QUICK LINKS",
+    links: [
+      { label: "Movies", href: "/movies" },
+      { label: "Cinema", href: "/theaters" },
+    ],
+  },
+  {
+    title: "EXPLORE",
+    links: [
+      { label: "Now Showing", href: "/movies" },
+      { label: "All Movies", href: "/movies" },
+    ],
+  },
+  {
+    title: "OUR CINEMA",
+    links: [
+      { label: "Oulu", href: "/theaters" },
+      { label: "Tampere", href: "/theaters" },
+    ],
+  },
+  {
+    title: "CUSTOMER SERVICE",
+    links: [
+      { label: "Contact Us", href: "/contact" },
+      { label: "Booking Info", href: "/booking-info" },
+      { label: "Help & Support", href: "/help" },
+    ],
+  },
+  {
+    title: "BUSINESS",
+    links: [
+      { label: "Corporate Booking", href: "/corporate" },
+      {
+        label: "Corporate Services",
+        href: "/corporate#corporate-services",
+      },
+      {
+        label: "Contact Corporate Team",
+        href: "/corporate#corporate-inquiry",
+      },
+    ],
+  },
+];
+
 function Footer() {
+  const [expandedSections, setExpandedSections] = useState({});
+
+  const toggleSection = (index) => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
+
   return (
     <footer className="site-footer">
       <div className="footer-inner">
-        <div className="footer-brand">
-        <img src={logo} alt="RIO Cinema Logo" />
-        </div>
+        {footerSections.map((section, index) => {
+          const isExpanded = !!expandedSections[index];
 
-        <div className="footer-column">
-          <h4>QUICK LINKS</h4>
-          <a href="/movies">Movies</a>
-          <a href="/showtimes">Cinema Showtime</a>
-          <a href="/experience">Experience</a>
-        </div>
+          return (
+            <div className="footer-column" key={section.title}>
+              <button
+                type="button"
+                className="footer-heading"
+                aria-expanded={isExpanded}
+                aria-controls={`footer-links-${index}`}
+                onClick={() => toggleSection(index)}
+              >
+                <span>{section.title}</span>
+                <span className="footer-chevron" aria-hidden="true">
+                  {isExpanded ? "−" : "+"}
+                </span>
+              </button>
 
-        <div className="footer-column">
-          <h4>EXPLORE</h4>
-          <a href="/movies">Now Showing</a>
-          <a href="/coming-soon">All Movies</a>
-          <a href="/trailer">Movie Trailer</a>
-        </div>
-
-        <div className="footer-column">
-          <h4>OUR CINEMA</h4>
-          <a href="/locations">Oulu</a>
-          <a href="/locations">Tampere</a>
-        </div>
-
-        <div className="footer-column">
-          <h4>CUSTOMER SERVICE</h4>
-          <a href="/contact">Contact Us</a>
-          <a href="/booking-info">Booking Info</a>
-          <a href="/help">Help & Support</a>
-        </div>
-
-        <div className="footer-column">
-        <h4>BUSINESS</h4>
-        <a href="/corporate">Corporate Booking</a>
-        <a href="/corporate#corporate-services">Corporate Services</a>
-        <a href="/corporate#corporate-inquiry">Contact Corporate Team</a>
-      </div>
-
+              <div
+                id={`footer-links-${index}`}
+                className={`footer-links ${
+                  isExpanded ? "expanded" : ""
+                }`}
+              >
+                {section.links.map((link) => (
+                  <a href={link.href} key={link.label}>
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </footer>
   );

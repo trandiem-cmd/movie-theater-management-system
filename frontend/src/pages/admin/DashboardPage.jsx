@@ -19,6 +19,68 @@ import {
 import AdminSidebar from "./adminSidebar";
 import "./DashboardPage.css";
 
+const HELSINKI_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Helsinki",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function getHelsinkiDateKey(date) {
+  if (!date) return "";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "";
+
+  const parts = HELSINKI_DATE_FORMATTER.formatToParts(parsedDate);
+  const year = parts.find((part) => part.type === "year").value;
+  const month = parts.find((part) => part.type === "month").value;
+  const day = parts.find((part) => part.type === "day").value;
+
+  return `${year}-${month}-${day}`;
+}
+
+function addDaysToDateKey(dateKey, days) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+}
+
+function getPreviousMonth(offset) {
+  const [year, month] = getHelsinkiDateKey(new Date())
+    .split("-")
+    .map(Number);
+
+  const date = new Date(Date.UTC(year, month - 1 - offset, 1));
+  const monthStart = date.toISOString().slice(0, 10);
+
+  const nextMonth = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
+  );
+
+  const monthEnd = addDaysToDateKey(
+    nextMonth.toISOString().slice(0, 10),
+    -1
+  );
+
+  const label = new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+
+  return {
+    value: `month-${monthStart}`,
+    start: monthStart,
+    end: monthEnd,
+    label,
+  };
+}
+
 function DashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -26,10 +88,56 @@ function DashboardPage() {
   const [revenueData, setRevenueData] = useState([]);
   const [bookingData, setBookingData] = useState([]);
   const [occupancyData, setOccupancyData] = useState([]);
+  const [dateFilter, setDateFilter] = useState("90days");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
 
+  const today = getHelsinkiDateKey(new Date());
+  const past90DaysStart = addDaysToDateKey(today, -89);
+
+  const monthOptions = [
+    getPreviousMonth(1),
+    getPreviousMonth(2),
+  ];
+
+  function selectDateFilter(value) {
+    setDateFilter(value);
+  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const dateRange = useMemo(() => {
+    if (dateFilter === "90days") {
+      return {
+        from: past90DaysStart,
+        to: today,
+      };
+    }
 
+    const selectedMonth = monthOptions.find(
+      (month) => month.value === dateFilter
+    );
+
+    if (selectedMonth) {
+      return {
+        from: selectedMonth.start,
+        to: selectedMonth.end,
+      };
+    }
+
+    if (
+      dateFilter === "custom" &&
+      customStartDate &&
+      customEndDate &&
+      customStartDate <= customEndDate
+    ) {
+      return {
+        from: customStartDate,
+        to: customEndDate,
+      };
+    }
+
+    return null;
+  }, [dateFilter, customStartDate, customEndDate, today, past90DaysStart]);
   const loadDashboardData = async () => {
     try {
       setLoading(true);
@@ -56,7 +164,33 @@ function DashboardPage() {
   useEffect(() => {
     loadDashboardData();
   }, []);
+  useEffect(() => {
+    if (!dateRange) return;
 
+    async function loadDashboardData() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const [revenueResponse, bookingResponse, occupancyResponse] =
+          await Promise.all([
+            getAdminRevenueReport(dateRange.from, dateRange.to),
+            getAdminBookingReport(dateRange.from, dateRange.to),
+            getAdminOccupancyReport(dateRange.from, dateRange.to),
+          ]);
+
+        setRevenueData(revenueResponse.data || []);
+        setBookingData(bookingResponse.data || []);
+        setOccupancyData(occupancyResponse.data || []);
+      } catch (err) {
+        setError(err.message || "Failed to load dashboard data.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDashboardData();
+  }, [dateRange]);
   const totalRevenue = useMemo(() => {
     return revenueData.reduce(
       (total, item) => total + Number(item.revenue || 0),
@@ -178,6 +312,65 @@ function DashboardPage() {
           <div className="dashboard-loading">Loading dashboard data...</div>
         ) : (
           <>
+            <section className="booking-date-filter">
+            <button
+              type="button"
+              className={`booking-date-button ${
+                dateFilter === "90days" ? "active" : ""
+              }`}
+              onClick={() => selectDateFilter("90days")}
+            >
+              Past 90 Days
+            </button>
+
+            {monthOptions.map((month) => (
+              <button
+                type="button"
+                key={month.value}
+                className={`booking-date-button ${
+                  dateFilter === month.value ? "active" : ""
+                }`}
+                onClick={() => selectDateFilter(month.value)}
+              >
+                {month.label}
+              </button>
+            ))}
+
+              <button
+                type="button"
+                className={`booking-date-button ${
+                  dateFilter === "custom" ? "active" : ""
+                }`}
+                onClick={() => selectDateFilter("custom")}
+              >
+                <CalendarDays size={16} />
+                Customize date
+              </button>
+            </section>
+
+            {dateFilter === "custom" && (
+              <div className="booking-custom-date">
+                <label>
+                  From
+                  <input
+                    type="date"
+                    value={customStartDate}
+                    max={customEndDate || undefined}
+                    onChange={(event) => setCustomStartDate(event.target.value)}
+                  />
+                </label>
+
+                <label>
+                  To
+                  <input
+                    type="date"
+                    value={customEndDate}
+                    min={customStartDate || undefined}
+                    onChange={(event) => setCustomEndDate(event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
             <section className="dashboard-stats">
               <article className="dashboard-stat-card">
                 <div className="dashboard-stat-icon revenue-icon">

@@ -481,21 +481,40 @@ export const getAdminRevenueShowtimes = async (
   return handleResponse(response, "Failed to load showtimes");
 };
 // Get booking report
-export const getAdminBookingReport = async () => {
-  const response = await fetch(`${BASE_URL}/admin/reports/bookings`, {
-    method: "GET",
-    credentials: "include",
-  });
+// Admin Reports
+
+// Get booking report with date range
+export const getAdminBookingReport = async (from, to) => {
+  const params = new URLSearchParams();
+
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/bookings?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
 
   return handleResponse(response, "Failed to load booking report");
 };
 
-// Get occupancy report
-export const getAdminOccupancyReport = async () => {
-  const response = await fetch(`${BASE_URL}/admin/reports/occupancy`, {
-    method: "GET",
-    credentials: "include",
-  });
+// Get occupancy report with date range
+export const getAdminOccupancyReport = async (from, to) => {
+  const params = new URLSearchParams();
+
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/occupancy?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
 
   return handleResponse(response, "Failed to load occupancy report");
 };
