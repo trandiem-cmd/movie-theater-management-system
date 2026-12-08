@@ -573,12 +573,8 @@ export async function handleStripeWebhook(req, res) {
       });
     }
 
-    // 6. Handle expired Checkout Session or failed payment.
-    if (
-      event.type === "checkout.session.expired" ||
-      event.type === "checkout.session.async_payment_failed"
-    ) {
-      // Only cancel Bookings that are still pending.
+    // 6. Handle expired Checkout Session.
+    if (event.type === "checkout.session.expired") {
       if (
         payment.booking_status === "pending" &&
         payment.payment_status === "pending" &&
@@ -586,17 +582,17 @@ export async function handleStripeWebhook(req, res) {
       ) {
         await client.query(
           `UPDATE payments
-           SET payment_status = 'failed'
-           WHERE payment_id = $1`,
+          SET payment_status = 'failed'
+          WHERE payment_id = $1`,
           [payment.payment_id]
         );
 
         await client.query(
           `UPDATE bookings
-           SET status = 'cancelled',
-               payment_status = 'failed',
-               updated_at = NOW()
-           WHERE booking_id = $1`,
+          SET status = 'cancelled',
+              payment_status = 'failed',
+              updated_at = NOW()
+          WHERE booking_id = $1`,
           [payment.booking_id]
         );
 
@@ -606,7 +602,7 @@ export async function handleStripeWebhook(req, res) {
         );
 
         console.log(
-          "Booking cancelled after Stripe payment failure/expiry:",
+          "Booking cancelled after Stripe session expiry:",
           payment.booking_id
         );
       }
@@ -619,22 +615,24 @@ export async function handleStripeWebhook(req, res) {
       });
     }
 
-    await client.query("COMMIT");
-
-    return res.json({
-      received: true,
-    });
-  } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch (rollbackError) {
-      console.error(
-        "Webhook transaction rollback failed:",
-        rollbackError
+    // 7. Handle asynchronous payment failure.
+    // Do not release seats here. Checkout Session may still be open.
+    if (event.type === "checkout.session.async_payment_failed") {
+      console.warn(
+        "Stripe asynchronous payment failed:",
+        payment.booking_id,
+        checkoutSession.id
       );
+
+      await client.query("COMMIT");
+
+      return res.json({
+        received: true,
+        paymentFailed: true,
+        bookingStillPending: true,
+      });
     }
 
-    console.error("Stripe webhook processing error:", error);
 
     // Return 500 so Stripe can retry the event.
     return res.status(500).json({
@@ -705,6 +703,155 @@ export async function verifyCheckoutSession(req, res) {
       res,
       500,
       "Unable to verify payment"
+    );
+  }
+}
+
+
+// POST /api/payments/bookings/:bookingId/resume
+export async function resumeOnlinePayment(req, res) {
+  const bookingId = Number(req.params.bookingId);
+  const userId = req.session?.user?.user_id;
+
+  if (!userId) {
+    return sendError(res, 401, "Authentication required.");
+  }
+
+  if (!Number.isSafeInteger(bookingId) || bookingId <= 0) {
+    return sendError(res, 400, "Invalid booking ID");
+  }
+
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        b.booking_id,
+        b.status AS booking_status,
+        b.payment_status AS booking_payment_status,
+        b.expires_at,
+        p.payment_id,
+        p.payment_method,
+        p.payment_status,
+        p.stripe_session_id
+      FROM bookings b
+      JOIN payments p
+        ON p.booking_id = b.booking_id
+      JOIN reservations r
+        ON r.reservation_id = b.reservation_id
+      WHERE b.booking_id = $1
+        AND r.user_id = $2
+        AND p.payment_method = 'online'
+      LIMIT 1
+      `,
+      [bookingId, userId]
+    );
+
+    if (result.rows.length === 0) {
+      return sendError(res, 404, "Online booking not found");
+    }
+
+    const booking = result.rows[0];
+
+    // Booking has already been paid.
+    if (
+      booking.booking_status === "confirmed" &&
+      booking.booking_payment_status === "paid" &&
+      booking.payment_status === "success"
+    ) {
+      return res.json({
+        success: true,
+        alreadyPaid: true,
+        message: "This booking has already been paid.",
+      });
+    }
+
+    // Only pending online payments can be resumed.
+    if (
+      booking.booking_status !== "pending" ||
+      booking.booking_payment_status !== "unpaid" ||
+      booking.payment_status !== "pending"
+    ) {
+      return sendError(
+        res,
+        409,
+        "This booking cannot resume payment."
+      );
+    }
+
+    // Check booking expiry.
+    if (
+      !booking.expires_at ||
+      new Date(booking.expires_at) <= new Date()
+    ) {
+      return sendError(
+        res,
+        410,
+        "This booking has expired. Please create a new booking."
+      );
+    }
+
+    if (!booking.stripe_session_id) {
+      return sendError(
+        res,
+        409,
+        "No existing payment session found. Please create a new booking."
+      );
+    }
+
+    // Retrieve the existing Stripe Checkout Session.
+    const session = await stripe.checkout.sessions.retrieve(
+      booking.stripe_session_id
+    );
+
+    // Resume only if the existing session is still open.
+    if (session.status === "open" && session.url) {
+      return res.json({
+        success: true,
+        checkoutUrl: session.url,
+        sessionId: session.id,
+      });
+    }
+
+    // Expired session requires a new booking.
+    if (session.status === "expired") {
+      return sendError(
+        res,
+        410,
+        "Payment session has expired. Please create a new booking."
+      );
+    }
+
+    // Stripe completed checkout, but webhook may not have updated DB yet.
+    if (session.status === "complete") {
+      if (session.payment_status === "paid") {
+        return res.json({
+          success: true,
+          alreadyPaid: true,
+          paymentStatus: "paid",
+          message: "Payment completed. Your booking is being confirmed.",
+        });
+      }
+
+      return res.json({
+        success: true,
+        paymentPending: true,
+        paymentStatus: session.payment_status,
+        message: "Your payment is being processed.",
+      });
+    }
+
+    return sendError(
+      res,
+      409,
+      "This payment session cannot be resumed."
+    );
+  } catch (error) {
+    console.error("Resume online payment error:", error);
+
+    return sendError(
+      res,
+      500,
+      "Unable to resume payment. Please try again."
     );
   }
 }

@@ -913,6 +913,28 @@ export const getMyPendingBookings = async () => {
   );
 };
 
+export const resumeOnlinePayment = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/payments/bookings/${bookingId}/resume`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error = new Error(
+      data.message || "Unable to resume payment."
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+};
+
 
 // =====================================
 // ADMIN PRICING POLICY MANAGEMENT

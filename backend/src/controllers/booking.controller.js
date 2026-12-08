@@ -386,7 +386,7 @@ if (
             WHEN $2 = 'reserve'
               THEN start_time - INTERVAL '30 minutes'
             ELSE LEAST(
-              statement_timestamp() + INTERVAL '35 minutes',
+              statement_timestamp() + INTERVAL '30 minutes',
               start_time
             )
           END AS booking_expires_at,

@@ -389,6 +389,8 @@ export async function getMyPendingBookings(req, res) {
         b.payment_status,
         b.expires_at,
 
+        p.payment_method,
+
         m.movie_id,
         m.title AS movie_title,
         m.poster_url,
@@ -409,6 +411,10 @@ export async function getMyPendingBookings(req, res) {
         ws.space_number AS wheelchair_space_number
 
       FROM bookings b
+
+      JOIN payments p
+        ON p.booking_id = b.booking_id
+       AND p.payment_status = 'pending'
 
       JOIN reservations rv
         ON rv.reservation_id = b.reservation_id
@@ -438,13 +444,6 @@ export async function getMyPendingBookings(req, res) {
       WHERE rv.user_id = $1
         AND b.status = 'pending'
         AND b.expires_at > NOW()
-        AND EXISTS (
-          SELECT 1
-          FROM payments p
-          WHERE p.booking_id = b.booking_id
-            AND p.payment_method = 'at_counter'
-            AND p.payment_status = 'pending'
-        )
 
       ORDER BY b.created_at DESC, a.allocation_id ASC
       `,
@@ -462,7 +461,7 @@ export async function getMyPendingBookings(req, res) {
           total_amount: row.total_amount,
           booking_status: row.booking_status,
           payment_status: row.payment_status,
-          payment_method: "at_counter",
+          payment_method: row.payment_method,
           expires_at: row.expires_at,
 
           movie_id: row.movie_id,
@@ -497,6 +496,7 @@ export async function getMyPendingBookings(req, res) {
   } catch (error) {
     return sendError(
       res,
+      error,
       "Failed to get pending bookings"
     );
   }

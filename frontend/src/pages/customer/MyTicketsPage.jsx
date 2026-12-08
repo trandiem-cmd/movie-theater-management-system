@@ -7,6 +7,7 @@ import {
   getTicketHistory,
   getLoyaltyProgress,
   cancelCustomerBooking,
+  resumeOnlinePayment,
 } from "../../api";
 
 import "./MyTicketsPage.css";
@@ -31,7 +32,8 @@ function MyTicketsPage() {
   const [selectedBookingId, setSelectedBookingId] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-
+  const [resumingBookingId, setResumingBookingId] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
   const [qrCodes, setQrCodes] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -114,6 +116,36 @@ function MyTicketsPage() {
     setShowCancelModal(true);
   };
 
+
+  const handleResumePayment = async (bookingId) => {
+    try {
+      setResumingBookingId(bookingId);
+      setPaymentError("");
+
+      const result = await resumeOnlinePayment(bookingId);
+
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+        return;
+      }
+
+      if (result.alreadyPaid || result.paymentPending) {
+        // Refresh booking and ticket information.
+        window.location.reload();
+        return;
+      }
+
+      setPaymentError("Checkout URL is unavailable.");
+    } catch (error) {
+      setPaymentError(
+        error.message || "Unable to resume payment. Please try again."
+      );
+    } finally {
+      setResumingBookingId(null);
+    }
+  };
+
+
     // Confirm and process booking cancellation.
   const confirmCancelBooking = async () => {
     if (!selectedBookingId) return;
@@ -168,7 +200,9 @@ function MyTicketsPage() {
       {/* Pending Bookings */}
       <section className="pending-bookings-section">
         <h2>Pending Bookings</h2>
-
+        {paymentError && (
+          <p className="error-message">{paymentError}</p>
+        )}
         {pendingBookings.length === 0 ? (
           <p>You have no pending bookings.</p>
         ) : (
@@ -182,7 +216,9 @@ function MyTicketsPage() {
                   <h3>{booking.movie_title}</h3>
 
                   <span className="pending-status">
-                    Awaiting Payment
+                    {booking.payment_method === "at_counter"
+                      ? "Counter Payment"
+                      : "Online Payment"}
                   </span>
                 </div>
 
@@ -242,8 +278,11 @@ function MyTicketsPage() {
                   </p>
 
                   <p>
-                    <strong>Payment method:</strong>{" "}
-                    Pay at cinema counter
+                    <strong>Payment method:{" "}</strong>{
+                      booking.payment_method === "online"
+                        ? "Online payment"
+                        : "Pay at cinema counter"
+                    }
                   </p>
 
                   <p>
@@ -257,17 +296,31 @@ function MyTicketsPage() {
                 </div>
 
                 <p className="pending-booking-note">
-                  Please pay at the cinema counter before the
-                  booking expires.
+                  {booking.payment_method === "online"
+                    ? "Complete your online payment before the booking expires."
+                    : "Please pay at the cinema counter before the deadline."}
                 </p>
-
+                <div className="pending-booking-actions">
+                {booking.payment_method === "online" && (
+                <button
+                  className="continue-payment-button"
+                  onClick={() => handleResumePayment(booking.booking_id)}
+                  disabled={resumingBookingId === booking.booking_id}
+                >
+                  {resumingBookingId === booking.booking_id
+                    ? "Redirecting..."
+                    : "Continue Payment"}
+                </button>
+                )}
                 <button
                 type="button"
                 className="cancel-booking-button"
                 onClick={() => handleCancelBooking(booking.booking_id)}
               >
                 Cancel Booking
-              </button>
+                </button>
+                </div>
+              
               </article>
             ))}
           </div>
