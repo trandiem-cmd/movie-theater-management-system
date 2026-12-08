@@ -8,9 +8,10 @@ import {
   Plus,
   Pencil,
   Trash2,
+  CalendarDays,
 } from "lucide-react";
-
-const SHOWTIMES_API = "/api/admin/showtimes";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const SHOWTIMES_API = `${BASE_URL}/admin/showtimes`;
 const PAGE_SIZE = 5;
 
 export default function ShowtimeManagementPage() {
@@ -179,26 +180,36 @@ export default function ShowtimeManagementPage() {
       window.alert(error.message);
     }
   }
-  return (
-    <div className="admin-page showtime-management-page">
-      <div className="page-container">
-        <div className="showtime-page-heading">
-              Showtime Management
-        </div>
+ return (
+  <div className="admin-page showtime-management-page">
+    <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={handleLogout} />
 
         <main className="admin-main showtime-management-main">
-          <div className="showtime-page-actions">
+          <div className="showtime-page-header">
+            <div className="admin-page-heading">
+              <div className="admin-page-heading-title">
+                <CalendarDays size={34} />
+                <h1>Showtime Management</h1>
+              </div>
+
+              <p>
+                Manage movie showtimes, schedules, and screening availability in RIO Cinema.
+              </p>
+            </div>
+
             <button
               type="button"
               className="showtime-add-button"
               onClick={() => navigate("/admin/showtimes/new")}
             >
               <Plus size={18} />
-                  Add Showtime
+              Add Showtime
             </button>
           </div>
+
+         
 
           <div className="showtime-summary">
             <div className="showtime-summary-card">

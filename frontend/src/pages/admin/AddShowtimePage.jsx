@@ -223,7 +223,10 @@ useEffect(() => {
       setMovies(
         allMovies.filter(
           (movie) =>
-            movie.status !== "ended" ||
+            (
+              movie.computed_status === "coming_soon" ||
+              movie.computed_status === "now_showing"
+            ) ||
             String(movie.movie_id) === String(currentShowtime?.movie_id)
         )
       );
@@ -432,11 +435,13 @@ function updateField(event) {
                   {movies.map((movie) => (
                     <option key={movie.movie_id} value={movie.movie_id}>
                       {movie.title} — {
-                        movie.status === "coming_soon"
+                        movie.computed_status === "coming_soon"
                           ? "Coming Soon"
-                          : movie.status === "now_showing"
+                          : movie.computed_status === "now_showing"
                             ? "Now Showing"
-                            : movie.status
+                            : movie.computed_status === "ended"
+                              ? "Ended"
+                              : "Unknown"
                       }
                     </option>
                   ))}
@@ -482,49 +487,30 @@ function updateField(event) {
                         <div className="showtime-schedule-preview">
                           <label>Screening Schedule</label>
 
-                          <p>
-                            <lable>Doors open:</lable>{" "}
-                            <input
-                              type="time"
-                              value={form.door_open_time}
-                              onChange={updateField}
-                              name="door_open_time"
-                            />
-                          </p>
+                          <div className="schedule-preview-row">
+                            <span>Doors open</span>
+                            <strong>{form.door_open_time}</strong>
+                          </div>
 
-                          <p>
-                            <lable>Advertisements start:</lable>{" "}
-                            <input
-                              type="time"
-                              value={schedule.advertisementStart}
-                              onChange={updateField}
-                              name="advertisement_start"
-                            />
-                          </p>
+                          <div className="schedule-preview-row">
+                            <span>Advertisements start</span>
+                            <strong>{schedule.advertisementStart}</strong>
+                          </div>
 
-                          <p>
-                            <lable>Movie starts:</lable>{" "}
-                            <input
-                              type="time"
-                              value={schedule.movieStart}
-                              onChange={updateField}
-                              name="movie_start"
-                            />
-                          </p>
+                          <div className="schedule-preview-row">
+                            <span>Movie starts</span>
+                            <strong>{schedule.movieStart}</strong>
+                          </div>
 
-                          <p>
-                            <lable>Movie ends:</lable>{" "}
-                            <input
-                              type="time"
-                              value={schedule.movieEnd}
-                              onChange={updateField}
-                              name="movie_end"
-                            />
-                          </p>
+                          <div className="schedule-preview-row">
+                            <span>Movie ends</span>
+                            <strong>{schedule.movieEnd}</strong>
+                          </div>
 
                           <small>
-                            Movie end time includes 15 minutes door opening time, 12-minute
-                            advertisement period, and the movie duration of {selectedMovie.duration} minutes.
+                            Includes 15 minutes before advertisements,
+                            12 minutes of advertisements, and{" "}
+                            {selectedMovie.duration} minutes of movie runtime.
                           </small>
                         </div>
                       );

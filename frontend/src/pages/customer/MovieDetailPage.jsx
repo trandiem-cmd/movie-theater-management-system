@@ -13,6 +13,7 @@ import { Link, useParams } from "react-router-dom";
 import "../../components/movie/MovieCard.css";
 import "./MovieDetailPage.css";
 import ShowtimePage from "./ShowtimePage";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 function getTrailerEmbedUrl(url) {
   if (!url) return "";
@@ -61,7 +62,7 @@ function MovieDetailPage() {
 
       try {
         const response = await fetch(
-          `http://localhost:3001/api/movies/${id}`
+          `${BASE_URL}/movies/${id}`
         );
 
         if (!response.ok) {

@@ -10,7 +10,7 @@ import {getTheaters,getTheaterCities,createTheater,updateTheater,deleteTheaterAP
 } from "../../api.js";
 import AdminSidebar from "../../pages/admin/adminSidebar";
 import "./TheaterManagementPage.css";
-
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const PAGE_SIZE = 4;
 
 const emptyTheaterForm = {
@@ -457,9 +457,9 @@ async function deleteRoom(room) {
   // Logout.
   async function handleLogout() {
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch(`${BASE_URL}/auth/logout`, {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       if (response.status === 401) {
@@ -478,17 +478,42 @@ async function deleteRoom(room) {
     }
   }
 
-  return (
-    <div className="admin-page">
+  
+return (
+  <div className="admin-page">
     <div className="page-container">
-      <div className="header-title">
-        Theater management
+      <div className="admin-layout">
+       <AdminSidebar onLogout={handleLogout} />
+
+<main className="admin-main theater-management">
+  {!selectedTheater && (
+  <div className="admin-page-header">
+    <div className="admin-page-heading">
+      <div className="admin-page-heading-title">
+        <Building2 size={34} />
+        <h1>Theater Management</h1>
       </div>
 
-      <div className="admin-layout">
-        <AdminSidebar onLogout={handleLogout} />
+      <p>
+        Manage cinema locations, theater information, and auditorium rooms.
+      </p>
+    </div>
 
-        <main className="admin-main">
+    {!showTheaterForm && (
+      <div className="admin-page-header-actions">
+        <button
+          className="add-location-button"
+          onClick={openAddTheaterForm}
+        >
+          <Plus size={18} />
+          Add Theater
+        </button>
+      </div>
+    )}
+  </div>
+)}
+
+
           {error && (
             <p className="empty-message admin-feedback error" role="alert">
               {error}
@@ -809,15 +834,7 @@ async function deleteRoom(room) {
           ) : (
             /* Theater management list */
             <>
-              <div className="page-actions">
-                <button
-                  className="add-location-button"
-                  onClick={openAddTheaterForm}
-                >
-                  <Plus size={18} />
-                  Add Theater
-                </button>
-              </div>
+              
 
               <section className="summary-cards">
                 <div className="summary-card">

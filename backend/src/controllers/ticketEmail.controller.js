@@ -59,6 +59,7 @@ export async function sendBookingTicketsEmail(bookingId) {
           b.payment_status AS booking_payment_status,
 
           r.customer_email,
+          r.user_id,
 
           m.title AS movie_title,
 
@@ -115,6 +116,7 @@ export async function sendBookingTicketsEmail(bookingId) {
     }
 
     const booking = tickets[0];
+    const isRegisteredCustomer = booking.user_id !== null;
 
     // Only send tickets after payment has been confirmed.
     if (
@@ -316,9 +318,21 @@ export async function sendBookingTicketsEmail(bookingId) {
                 when entering the cinema.
               </p>
 
-              <p>Enjoy your movie!</p>
+              <p>
+  Need help with your booking?
+</p>
 
-              <strong>RIO Cinema Team</strong>
+<p>
+  ${
+    isRegisteredCustomer
+      ? "You can cancel pending, unpaid bookings through your My Tickets page. For paid bookings or other changes, please contact our cinema staff for assistance."
+      : "Guest bookings cannot be cancelled online. Please contact our cinema staff if you need to cancel or make changes to your booking."
+  }
+</p>
+
+<p>Enjoy your movie!</p>
+
+<strong>RIO Cinema Team</strong>
             </div>
           </div>
         </body>

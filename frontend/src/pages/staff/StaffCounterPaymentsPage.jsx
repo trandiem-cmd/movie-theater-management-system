@@ -39,6 +39,64 @@ function getLocalDate(date) {
   return `${year}-${month}-${day}`;
 }
 
+// Add or subtract days from a Helsinki date.
+function addDaysToDateKey(dateKey, days) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+}
+
+// Get the first and last day of a previous calendar month.
+function getMonthDateRange(monthOffset) {
+  const today = getLocalDate(new Date());
+  const [year, month] = today.split("-").map(Number);
+
+  const firstDay = new Date(
+    Date.UTC(year, month - 1 + monthOffset, 1)
+  );
+
+  const lastDay = new Date(
+    Date.UTC(year, month + monthOffset, 0)
+  );
+
+  return {
+    start: firstDay.toISOString().slice(0, 10),
+    end: lastDay.toISOString().slice(0, 10),
+  };
+}
+
+// Get the selected date range.
+function getDateRange(filter, customStartDate, customEndDate) {
+  const today = getLocalDate(new Date());
+
+  if (filter === "90days") {
+    return {
+      start: addDaysToDateKey(today, -89),
+      end: today,
+    };
+  }
+
+  if (filter === "previousMonth") {
+    return getMonthDateRange(-1);
+  }
+
+  if (filter === "twoMonthsAgo") {
+    return getMonthDateRange(-2);
+  }
+
+  if (filter === "custom") {
+    return {
+      start: customStartDate,
+      end: customEndDate,
+    };
+  }
+
+  return null;
+}
+
 function formatAmount(amount) {
   return `€${Number(amount).toFixed(2)}`;
 }
@@ -60,11 +118,15 @@ function StaffCounterPaymentsPage() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState("");
+
+  // Date filters
+  const [dateFilter, setDateFilter] = useState("90days");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+
   const [currentPage, setCurrentPage] = useState(1);
 
   const [selectedId, setSelectedId] = useState(null);
-  const [receivedAmount, setReceivedAmount] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -120,15 +182,38 @@ function StaffCounterPaymentsPage() {
     };
   }, [refreshKey, showConfirmation, confirming]);
 
+  
   const selectedPayment = payments.find(
     (payment) => payment.id === selectedId
   );
 
-  const pendingPayments = payments.filter(
+  // Get the selected booking creation date range.
+  const dateRange = getDateRange(
+    dateFilter,
+    customStartDate,
+    customEndDate
+  );
+
+  // Apply the selected date range to all payments.
+  // Summary cards and the table use this same date range.
+  const dateFilteredPayments = payments.filter((payment) => {
+    const paymentDate = getLocalDate(payment.createdAt);
+
+    return (
+      !dateRange ||
+      (
+        (!dateRange.start || paymentDate >= dateRange.start) &&
+        (!dateRange.end || paymentDate <= dateRange.end)
+      )
+    );
+  });
+
+  // Summary statistics follow the selected date range.
+  const pendingPayments = dateFilteredPayments.filter(
     (payment) => payment.status === "pending"
   );
 
-  const paidPayments = payments.filter(
+  const paidPayments = dateFilteredPayments.filter(
     (payment) => payment.status === "paid"
   );
 
@@ -137,8 +222,8 @@ function StaffCounterPaymentsPage() {
     0
   );
 
-  // Filter payments before pagination.
-  const filteredPayments = payments.filter((payment) => {
+  // Search and payment status filters apply to the table.
+  const filteredPayments = dateFilteredPayments.filter((payment) => {
     const searchText = search.trim().toLowerCase();
 
     const matchesSearch = [
@@ -154,12 +239,9 @@ function StaffCounterPaymentsPage() {
       statusFilter === "all" ||
       payment.status === statusFilter;
 
-    const matchesDate =
-      !dateFilter ||
-      getLocalDate(payment.showtime) === dateFilter;
-
-    return matchesSearch && matchesStatus && matchesDate;
+    return matchesSearch && matchesStatus;
   });
+
 
   // Pagination.
   const totalPages = Math.max(
@@ -199,7 +281,6 @@ function StaffCounterPaymentsPage() {
 
   function handleView(payment) {
     setSelectedId(payment.id);
-    setReceivedAmount("");
     setError("");
     setSuccess("");
     setShowConfirmation(false);
@@ -209,7 +290,6 @@ function StaffCounterPaymentsPage() {
     if (confirming) return;
 
     setSelectedId(null);
-    setReceivedAmount("");
     setError("");
     setSuccess("");
     setShowConfirmation(false);
@@ -234,26 +314,6 @@ function StaffCounterPaymentsPage() {
 
     if (refreshError) {
       setError("Refresh the payment details before confirming.");
-      return false;
-    }
-
-    if (
-      receivedAmount.trim() === "" ||
-      !/^\d+(\.\d{1,2})?$/.test(receivedAmount) ||
-      !Number.isFinite(Number(receivedAmount)) ||
-      Number(receivedAmount) <= 0
-    ) {
-      setError("Please enter a valid received amount.");
-      return false;
-    }
-
-    if (
-      Math.round(Number(receivedAmount) * 100) !==
-      Math.round(Number(selectedPayment.amount) * 100)
-    ) {
-      setError(
-        "Received amount must match the expected payment amount."
-      );
       return false;
     }
 
@@ -282,10 +342,7 @@ function StaffCounterPaymentsPage() {
     setSuccess("");
 
     try {
-      const response = await confirmCounterPayment(
-        selectedPayment.id,
-        Number(receivedAmount)
-      );
+      const response = await confirmCounterPayment(selectedPayment.id);
 
       // Update the confirmed payment immediately.
       setPayments((previous) =>
@@ -302,7 +359,6 @@ function StaffCounterPaymentsPage() {
       );
 
       setShowConfirmation(false);
-      setReceivedAmount("");
 
       if (response.data.emailSent) {
         setSuccess(
@@ -362,7 +418,85 @@ function StaffCounterPaymentsPage() {
         </div>
       </div>
 
-      {/* Payment filters */}
+      {/* Date filters */}
+      <div className="staff-reservation-date-filter">
+        <button
+          type="button"
+          className={dateFilter === "90days" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("90days");
+            setCurrentPage(1);
+          }}
+        >
+          Past 90 Days
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "previousMonth" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("previousMonth");
+            setCurrentPage(1);
+          }}
+        >
+          Previous Month
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "twoMonthsAgo" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("twoMonthsAgo");
+            setCurrentPage(1);
+          }}
+        >
+          Two Months Ago
+        </button>
+
+        <button
+          type="button"
+          className={dateFilter === "custom" ? "active" : ""}
+          onClick={() => {
+            setDateFilter("custom");
+            setCurrentPage(1);
+          }}
+        >
+          Custom Date
+        </button>
+      </div>
+
+      {/* Custom date range inputs */}
+      {dateFilter === "custom" && (
+        <div className="staff-reservation-custom-date">
+          <label>
+            From
+            <input
+              type="date"
+              value={customStartDate}
+              max={customEndDate || undefined}
+              onChange={(e) => {
+                setCustomStartDate(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </label>
+
+          <label>
+            To
+            <input
+              type="date"
+              value={customEndDate}
+              min={customStartDate || undefined}
+              onChange={(e) => {
+                setCustomEndDate(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      {/* Search, status and manual refresh */}
       <div className="staff-reservation-filters">
         <div className="staff-reservation-search">
           <Search size={20} />
@@ -395,16 +529,6 @@ function StaffCounterPaymentsPage() {
           <option value="refunded">Refunded</option>
         </select>
 
-        <input
-          type="date"
-          aria-label="Filter by showtime date"
-          value={dateFilter}
-          onChange={(e) => {
-            setDateFilter(e.target.value);
-            setCurrentPage(1);
-          }}
-        />
-
         <button
           className="staff-reservation-view"
           onClick={handleRefresh}
@@ -415,20 +539,14 @@ function StaffCounterPaymentsPage() {
         </button>
       </div>
 
-      {/* Refresh information */}
-      <div className="counter-payment-refresh-info">
-        <span>
-          {controlsDisabled
-            ? "Automatic refresh paused during confirmation"
-            : "Automatically refreshes every 30 seconds"}
-        </span>
-
-        {lastUpdated && (
+      {/* Last updated */}
+      {lastUpdated && (
+        <div className="counter-payment-refresh-info">
           <span>
             Last updated: {formatDate(lastUpdated)}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {refreshError && lastUpdated && (
         <p className="counter-payment-error" role="alert">
@@ -727,23 +845,9 @@ function StaffCounterPaymentsPage() {
             {/* Only pending payments can be confirmed */}
             {selectedPayment.status === "pending" && (
               <div className="counter-payment-form">
-                <label htmlFor="received-amount">
-                  Received Amount (€) *
-                </label>
-
-                <input
-                  id="received-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={receivedAmount}
-                  disabled={controlsDisabled}
-                  onChange={(e) => {
-                    setReceivedAmount(e.target.value);
-                    setError("");
-                  }}
-                />
+                <p>
+                  The customer must pay the expected amount shown above.
+                </p>
 
                 <button
                   className="counter-payment-confirm"
@@ -818,7 +922,7 @@ function StaffCounterPaymentsPage() {
             <p>
               Are you sure you want to confirm the payment of{" "}
               <strong>
-                {formatAmount(Number(receivedAmount))}
+                {formatAmount(selectedPayment.amount)}
               </strong>{" "}
               for booking{" "}
               <strong>{selectedPayment.reference}</strong>?

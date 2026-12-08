@@ -75,24 +75,12 @@ function Navbar() {
           {!isManagementPage && (
             <div className="nav-links">
               <Link to="/movies">Films</Link>
-              <Link to="/theaters">Cinema Showtimes</Link>
-              <Link to="/experience">Experience</Link>
+              <Link to="/theaters">Cinema</Link>
             </div>
           )}
         </div>
 
         <div className="nav-actions">
-
-         {!isManagementPage && (
-            <div className="search-container">
-              <input
-                type="text"
-                placeholder="Search"
-                className="search-input"
-              />
-              <Search className="search-icon" size={20} />
-            </div>
-          )}
 
           {!authLoading && (
             <div className="account-container" ref={accountRef}>

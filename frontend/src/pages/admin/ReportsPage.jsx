@@ -4,8 +4,11 @@ import {
   getAdminRevenueReport,
   getAdminBookingReport,
   getAdminOccupancyReport,
+  getTheaters,
+  getTheaterRooms,
+  getAdminRevenueShowtimes,
 } from "../../api.js";
-
+import { ChartColumn } from "lucide-react";
 import AdminSidebar from "./adminSidebar.jsx";
 import "./ReportsPage.css";
 
@@ -27,7 +30,28 @@ function ReportsPage() {
   const [revenueReportMessage, setRevenueReportMessage] = useState("");
   const [hasGeneratedRevenueReport, setHasGeneratedRevenueReport] =
     useState(false);
+const [theaters, setTheaters] = useState([]);
+const [auditoriums, setAuditoriums] = useState([]);
+const [availableShowtimes, setAvailableShowtimes] = useState([]);
 
+const [selectedTheater, setSelectedTheater] = useState("");
+const [selectedAuditorium, setSelectedAuditorium] = useState("");
+const [selectedShowtime, setSelectedShowtime] = useState("");
+
+const [filterLoading, setFilterLoading] = useState(false);
+
+useEffect(() => {
+  async function loadTheaters() {
+    try {
+      const result = await getTheaters();
+      setTheaters(result.data || []);
+    } catch (err) {
+      setError(err.message || "Failed to load theaters.");
+    }
+  }
+
+  loadTheaters();
+}, []);
   async function loadReports() {
     try {
       setLoading(true);
@@ -51,7 +75,59 @@ function ReportsPage() {
       setLoading(false);
     }
   }
+async function handleTheaterChange(theaterId) {
+  setSelectedTheater(theaterId);
+  setSelectedAuditorium("");
+  setSelectedShowtime("");
 
+  setAuditoriums([]);
+  setAvailableShowtimes([]);
+
+  setHasGeneratedRevenueReport(false);
+  setRevenueReportMessage("");
+
+  if (!theaterId) return;
+
+  try {
+    setFilterLoading(true);
+
+    const result = await getTheaterRooms(theaterId);
+    setAuditoriums(result.data || []);
+
+    const showtimeResult = await getAdminRevenueShowtimes(theaterId);
+    setAvailableShowtimes(showtimeResult.data || []);
+  } catch (err) {
+    setError(err.message || "Failed to load theater filters.");
+  } finally {
+    setFilterLoading(false);
+  }
+}
+
+async function handleAuditoriumChange(roomId) {
+  setSelectedAuditorium(roomId);
+  setSelectedShowtime("");
+  setAvailableShowtimes([]);
+
+  setHasGeneratedRevenueReport(false);
+  setRevenueReportMessage("");
+
+  if (!selectedTheater) return;
+
+  try {
+    setFilterLoading(true);
+
+    const result = await getAdminRevenueShowtimes(
+      selectedTheater,
+      roomId
+    );
+
+    setAvailableShowtimes(result.data || []);
+  } catch (err) {
+    setError(err.message || "Failed to load showtimes.");
+  } finally {
+    setFilterLoading(false);
+  }
+}
   async function handleCreateRevenueReport() {
     if (!revenueFrom || !revenueTo) {
       setError("Please select both a start date and an end date.");
@@ -70,15 +146,20 @@ function ReportsPage() {
       setError("");
       setRevenueReportMessage("");
 
-      const result = await getAdminRevenueReport(revenueFrom, revenueTo);
-
+      const result = await getAdminRevenueReport(
+  revenueFrom,
+  revenueTo,
+  selectedTheater,
+  selectedAuditorium,
+  selectedShowtime
+);
       // Update only the selected-period report
       setFilteredRevenue(result.data || []);
       setHasGeneratedRevenueReport(true);
 
-      setRevenueReportMessage(
-        `Revenue report generated for ${revenueFrom} to ${revenueTo}.`
-      );
+setRevenueReportMessage(
+  `Revenue report generated for ${revenueFrom} to ${revenueTo}.`
+);
     } catch (err) {
       setError(err.message || "Failed to create revenue report.");
     } finally {
@@ -145,23 +226,26 @@ function ReportsPage() {
   return (
     <div className="admin-page">
       <div className="page-container">
-        <div className="header-title">
-          Operational Reports
-        </div>
+        
 
         <div className="admin-layout">
           <AdminSidebar />
 
           <main className="admin-main reports-main">
-            <div className="reports-page-heading">
-              <div>
-                <h2>Operational Reports</h2>
+               <div className="reports-page-heading">
+              <div className="reports-heading-left">
+                <div className="reports-heading-title">
+                  <ChartColumn size={38} />
+                  <h1>Operational Reports</h1>
+                </div>
+
                 <p>
                   Review revenue, bookings, and seat occupancy.
                 </p>
               </div>
 
               <button
+                type="button"
                 className="reports-refresh-button"
                 onClick={loadReports}
                 disabled={loading}
@@ -169,7 +253,6 @@ function ReportsPage() {
                 {loading ? "Refreshing..." : "Refresh Reports"}
               </button>
             </div>
-
             {error && (
               <p className="empty-message admin-feedback error" role="alert">
                 {error}
@@ -238,7 +321,79 @@ function ReportsPage() {
                         }}
                       />
                     </div>
+                    <div className="revenue-date-field">
+                      <label htmlFor="revenue-theater">Cinema Theater</label>
 
+                      <select
+                        id="revenue-theater"
+                        value={selectedTheater}
+                        onChange={(event) => handleTheaterChange(event.target.value)}
+                        disabled={filterLoading}
+                      >
+                        <option value="">All Theaters</option>
+
+                        {theaters.map((theater) => (
+                          <option
+                            key={theater.theater_id}
+                            value={theater.theater_id}
+                          >
+                            {theater.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="revenue-date-field">
+                      <label htmlFor="revenue-auditorium">Auditorium</label>
+
+                      <select
+                        id="revenue-auditorium"
+                        value={selectedAuditorium}
+                        onChange={(event) =>
+                          handleAuditoriumChange(event.target.value)
+                        }
+                        disabled={!selectedTheater || filterLoading}
+                      >
+                        <option value="">All Auditoriums</option>
+
+                        {auditoriums.map((room) => (
+                          <option key={room.room_id} value={room.room_id}>
+                            {room.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="revenue-date-field">
+                      <label htmlFor="revenue-showtime">Showtime</label>
+
+                      <select
+                        id="revenue-showtime"
+                        value={selectedShowtime}
+                        onChange={(event) => {
+                          setSelectedShowtime(event.target.value);
+                          setHasGeneratedRevenueReport(false);
+                          setRevenueReportMessage("");
+                        }}
+                        disabled={!selectedTheater || filterLoading}
+                      >
+                        <option value="">All Showtimes</option>
+
+                        {availableShowtimes.map((showtime) => (
+                          <option
+                            key={showtime.showtime_id}
+                            value={showtime.showtime_id}
+                          >
+                            {showtime.movie_title} -{" "}
+                            {new Date(showtime.start_time).toLocaleString("fi-FI", {
+                              timeZone: "Europe/Helsinki",
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <button
                       type="button"
                       className="create-revenue-report-button"

@@ -255,6 +255,29 @@ export const getShowtimeSeats = async (showtimeId) => {
   return handleResponse(response, "Failed to load showtime seats");
 };
 
+// Get movies for Staff Booking Management.
+export const getMovies = async () => {
+  const response = await fetch(`${BASE_URL}/movies`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(response, "Failed to load movies");
+};
+
+// Get scheduled showtimes for a movie.
+export const getMovieShowtimes = async (movieId) => {
+  const response = await fetch(
+    `${BASE_URL}/movies/${movieId}/showtimes`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load showtimes");
+};
+
 // Add seats
 export const addRoomSeats = async (roomId, seats) => {
   const response = await fetch(`${BASE_URL}/admin/rooms/${roomId}/seats`, {
@@ -406,18 +429,23 @@ export const getAdminShowtimes = async () => {
 // Admin Reports
 
 // Get revenue report, optionally filtered by date range
-export const getAdminRevenueReport = async (from = "", to = "") => {
+export const getAdminRevenueReport = async (
+  from = "",
+  to = "",
+  theaterId = "",
+  roomId = "",
+  showtimeId = ""
+) => {
   const params = new URLSearchParams();
 
-  if (from) {
-    params.append("from", from);
-  }
-
-  if (to) {
-    params.append("to", to);
-  }
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+  if (theaterId) params.append("theaterId", theaterId);
+  if (roomId) params.append("roomId", roomId);
+  if (showtimeId) params.append("showtimeId", showtimeId);
 
   const queryString = params.toString();
+
   const url = `${BASE_URL}/admin/reports/revenue${
     queryString ? `?${queryString}` : ""
   }`;
@@ -430,23 +458,63 @@ export const getAdminRevenueReport = async (from = "", to = "") => {
   return handleResponse(response, "Failed to load revenue report");
 };
 
+export const getAdminRevenueShowtimes = async (
+  theaterId,
+  roomId = ""
+) => {
+  const params = new URLSearchParams();
 
+  params.append("theaterId", theaterId);
+
+  if (roomId) {
+    params.append("roomId", roomId);
+  }
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/revenue-showtimes?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to load showtimes");
+};
 // Get booking report
-export const getAdminBookingReport = async () => {
-  const response = await fetch(`${BASE_URL}/admin/reports/bookings`, {
-    method: "GET",
-    credentials: "include",
-  });
+// Admin Reports
+
+// Get booking report with date range
+export const getAdminBookingReport = async (from, to) => {
+  const params = new URLSearchParams();
+
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/bookings?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
 
   return handleResponse(response, "Failed to load booking report");
 };
 
-// Get occupancy report
-export const getAdminOccupancyReport = async () => {
-  const response = await fetch(`${BASE_URL}/admin/reports/occupancy`, {
-    method: "GET",
-    credentials: "include",
-  });
+// Get occupancy report with date range
+export const getAdminOccupancyReport = async (from, to) => {
+  const params = new URLSearchParams();
+
+  if (from) params.append("from", from);
+  if (to) params.append("to", to);
+
+  const response = await fetch(
+    `${BASE_URL}/admin/reports/occupancy?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
 
   return handleResponse(response, "Failed to load occupancy report");
 };
@@ -581,6 +649,30 @@ export const createReservation = async ({
   return handleResponse(response, "Failed to create reservation");
 };
 
+// Create a counter reservation for a customer (Staff/Admin).
+export const createStaffReservation = async ({
+  showtimeId,
+  customerEmail,
+  seatIds,
+  wheelchairSpaceIds,
+}) => {
+  const response = await fetch(`${BASE_URL}/reservations/staff`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      showtimeId,
+      customerEmail,
+      seatIds,
+      wheelchairSpaceIds,
+    }),
+  });
+
+  return handleResponse(response, "Failed to create staff reservation");
+};
+
 // Update an existing reservation
 export const updateReservation = async ({
   reservationId,
@@ -670,6 +762,7 @@ export const createBooking = async ({
   reservationId,
   bookingType,
   tickets,
+  ticketAssignments,
   customerEmail,
 }) => {
   const response = await fetch(`${BASE_URL}/bookings`, {
@@ -682,6 +775,7 @@ export const createBooking = async ({
       reservationId,
       bookingType,
       tickets,
+      ticketAssignments,
       customerEmail,
     }),
   });
@@ -727,20 +821,13 @@ export async function getCounterPayments() {
   return data;
 }
 
-// Confirm a counter payment.
-export async function confirmCounterPayment(bookingId, receivedAmount) {
+// Confirm a counter payment using the stored booking amount.
+export async function confirmCounterPayment(bookingId) {
   const response = await fetch(
     `${BASE_URL}/bookings/${bookingId}/confirm`,
     {
       method: "POST",
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        confirmationMethod: "COUNTER",
-        receivedAmount,
-      }),
     }
   );
 
@@ -752,6 +839,32 @@ export async function confirmCounterPayment(bookingId, receivedAmount) {
 
   return data;
 }
+
+// Cancel a booking (Staff/Admin).
+export const cancelBooking = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/cancel`,
+    {
+      method: "PATCH",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to cancel booking");
+};
+
+// Cancel a pending and unpaid booking (Registered customer).
+export const cancelCustomerBooking = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/bookings/${bookingId}/customer-cancel`,
+    {
+      method: "PATCH",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(response, "Failed to cancel booking");
+};
 
 /* My Tickets */
 
@@ -783,6 +896,43 @@ export const getLoyaltyProgress = async () => {
   });
 
   return handleResponse(response, "Failed to load loyalty progress");
+};
+
+export const getMyPendingBookings = async () => {
+  const response = await fetch(
+    `${BASE_URL}/tickets/pending-bookings`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to load pending bookings"
+  );
+};
+
+export const resumeOnlinePayment = async (bookingId) => {
+  const response = await fetch(
+    `${BASE_URL}/payments/bookings/${bookingId}/resume`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error = new Error(
+      data.message || "Unable to resume payment."
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
 };
 
 
@@ -893,3 +1043,122 @@ export const validateTicket = async (ticketCode) => {
   return data;
 };
 
+// Get today's validated ticket count
+export const getValidatedTicketsToday = async () => {
+  const response = await fetch(`${BASE_URL}/tickets/validated-today`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to load validated tickets");
+  }
+
+  return data;
+};
+
+
+
+
+// Submit a corporate booking request.
+export const createCorporateBooking = async (bookingData) => {
+  const response = await fetch(`${BASE_URL}/corporate-bookings`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(bookingData),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to submit corporate booking request"
+    );
+  }
+
+  return data;
+};
+
+// Get the logged-in customer's corporate booking requests.
+export const getMyCorporateBookings = async () => {
+  const response = await fetch(`${BASE_URL}/corporate-bookings/my`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  return handleResponse(
+    response,
+    "Failed to load your corporate booking requests"
+  );
+};
+
+
+
+// ADMIN CORPORATE BOOKING MANAGEMENT
+
+// Get all corporate booking requests (Admin).
+export const getAdminCorporateBookings = async () => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to load corporate booking requests"
+  );
+};
+
+// Update a corporate booking request status and admin note.
+export const updateAdminCorporateBooking = async (
+  bookingId,
+  updateData
+) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings/${bookingId}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to update corporate booking request"
+  );
+};
+
+// Send an email to a corporate booking customer (Admin).
+export const sendCorporateBookingEmail = async (
+  bookingId,
+  emailData
+) => {
+  const response = await fetch(
+    `${BASE_URL}/admin/corporate-bookings/${bookingId}/email`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(emailData),
+    }
+  );
+
+  return handleResponse(
+    response,
+    "Failed to send email to customer"
+  );
+};

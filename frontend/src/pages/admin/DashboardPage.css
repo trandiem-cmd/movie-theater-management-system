@@ -1,3 +1,11 @@
+.page-container {
+  width: min(
+    var(--content-max-width),
+    calc(100% - 2 * var(--page-padding))
+  );
+  margin: 0 auto;
+}
+
 .admin-dashboard-layout {
   display: flex;
   min-height: 100vh;
@@ -81,6 +89,83 @@
   padding: 20px 0;
   color: #999;
   text-align: center;
+}
+
+/* ========================================
+   DASHBOARD DATE FILTERS
+======================================== */
+
+.dashboard-date-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.dashboard-date-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid #80631a;
+  border-radius: 6px;
+  background: transparent;
+  color: #e0c36b;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.dashboard-date-button:hover {
+  background: #28200c;
+}
+
+.dashboard-date-button.active {
+  border-color: #d6ad35;
+  background: #d6ad35;
+  color: #080808;
+  font-weight: bold;
+}
+
+/* Custom date range */
+
+.dashboard-custom-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 0 0 20px;
+  padding: 15px;
+  border: 1px solid #725817;
+  border-radius: 6px;
+  background: #100e08;
+}
+
+.dashboard-custom-date label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #d6ad35;
+  font-size: 13px;
+}
+
+.dashboard-custom-date input {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #725817;
+  border-radius: 5px;
+  outline: none;
+  background: #080808;
+  color: #e0c36b;
+  color-scheme: dark;
+}
+
+.dashboard-custom-date input:focus {
+  border-color: #d6ad35;
 }
 
 /* Summary cards */
@@ -325,5 +410,24 @@
 
   .revenue-chart {
     gap: 12px;
+  }
+  
+  .dashboard-date-filter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard-date-button {
+    width: 100%;
+  }
+
+  .dashboard-custom-date {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard-custom-date label,
+  .dashboard-custom-date input {
+    width: 100%;
   }
 }

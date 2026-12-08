@@ -45,9 +45,9 @@ import {
   generateSeatLayout,
 } from "../controllers/seat.controller.js";
 
-
 import {
   getRevenueReportController,
+  getRevenueShowtimesController,
   getBookingReportController,
   getOccupancyReportController,
 } from "../controllers/report.controller.js";
@@ -63,6 +63,12 @@ import {
 import {
   getAdminBookings,
 } from "../controllers/adminBooking.controller.js";
+
+import {
+  getAdminCorporateBookings,
+  updateAdminCorporateBooking,
+  sendCorporateBookingEmail,
+} from "../controllers/corporateBooking.controller.js";
 
 import { requireRole } from "../middleware/role.middleware.js";
 
@@ -163,10 +169,24 @@ router.delete("/rooms/:roomId", deleteRoom);
 router.get("/reports/revenue", getRevenueReportController);
 router.get("/reports/bookings", getBookingReportController);
 router.get("/reports/occupancy", getOccupancyReportController);
+router.get("/reports/revenue-showtimes",getRevenueShowtimesController);
 
 // ADMIN BOOKING MANAGEMENT
 // GET /api/admin/bookings
 router.get("/bookings", getAdminBookings);
+
+// CORPORATE BOOKING MANAGEMENT
+router.get("/corporate-bookings", getAdminCorporateBookings);
+
+router.patch(
+  "/corporate-bookings/:id",
+  updateAdminCorporateBooking
+);
+
+router.post(
+  "/corporate-bookings/:id/email",
+  sendCorporateBookingEmail
+);
 
 // PRICING POLICY MANAGEMENT
 // GET /api/admin/pricing-policies

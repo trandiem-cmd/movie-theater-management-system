@@ -2,20 +2,64 @@ import pool from "../config/database.js";
 
 // GET /api/admin/reports/revenue
 // Revenue is based on successful payment records, not booking totals.
-export async function getRevenueReport(from, to) {
+export async function getRevenueReport(
+  from,
+  to,
+  theaterId = null,
+  roomId = null,
+  showtimeId = null
+) {
   const result = await pool.query(
-    `SELECT
-       DATE(p.paid_at) AS report_date,
-       COUNT(*)::INTEGER AS transaction_count,
-       COALESCE(SUM(p.amount), 0)::NUMERIC(12, 2) AS revenue
-     FROM payments p
-     WHERE p.payment_status = 'success'
-       AND p.paid_at IS NOT NULL
-       AND ($1::DATE IS NULL OR p.paid_at >= $1::DATE)
-       AND ($2::DATE IS NULL OR p.paid_at < ($2::DATE + INTERVAL '1 day'))
-     GROUP BY DATE(p.paid_at)
-     ORDER BY report_date ASC`,
-    [from, to]
+    `
+    SELECT
+      DATE(p.paid_at) AS report_date,
+      COUNT(*)::INTEGER AS transaction_count,
+      COALESCE(SUM(p.amount), 0)::NUMERIC(12, 2) AS revenue
+    FROM payments p
+    JOIN bookings b
+      ON b.booking_id = p.booking_id
+    JOIN reservations r
+      ON r.reservation_id = b.reservation_id
+    JOIN showtimes s
+      ON s.showtime_id = r.showtime_id
+    JOIN rooms ro
+      ON ro.room_id = s.room_id
+    JOIN theaters th
+      ON th.theater_id = ro.theater_id
+    WHERE p.payment_status = 'success'
+      AND p.paid_at IS NOT NULL
+      AND ($1::DATE IS NULL OR p.paid_at >= $1::DATE)
+      AND ($2::DATE IS NULL OR p.paid_at < ($2::DATE + INTERVAL '1 day'))
+      AND ($3::BIGINT IS NULL OR th.theater_id = $3)
+      AND ($4::BIGINT IS NULL OR ro.room_id = $4)
+      AND ($5::BIGINT IS NULL OR s.showtime_id = $5)
+    GROUP BY DATE(p.paid_at)
+    ORDER BY report_date ASC
+    `,
+    [from, to, theaterId, roomId, showtimeId]
+  );
+
+  return result.rows;
+}
+export async function getRevenueShowtimes(theaterId, roomId = null) {
+  const result = await pool.query(
+    `
+    SELECT
+      s.showtime_id,
+      s.start_time,
+      s.end_time,
+      m.title AS movie_title,
+      ro.name AS room_name
+    FROM showtimes s
+    JOIN rooms ro
+      ON ro.room_id = s.room_id
+    JOIN movies m
+      ON m.movie_id = s.movie_id
+    WHERE ro.theater_id = $1
+      AND ($2::BIGINT IS NULL OR ro.room_id = $2)
+    ORDER BY s.start_time ASC
+    `,
+    [theaterId, roomId]
   );
 
   return result.rows;

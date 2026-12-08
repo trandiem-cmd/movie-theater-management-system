@@ -6,6 +6,7 @@
   background: linear-gradient(90deg, #080808, #30220b);
   color: #e5b52b;
 }
+
 .site-footer::before {
   content: "";
   position: absolute;
@@ -16,26 +17,15 @@
   height: 1px;
   background: #8c6918;
 }
+
 .footer-inner {
   width: min(var(--content-max-width), calc(100% - 48px));
   margin: 0 auto;
-
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 30px;
-}
-.footer-brand {
-  display: flex;
-  align-items: center;
-}
-
-.footer-brand img {
-  width: 80px;
-  height: auto;
-  object-fit: contain;
-  display: block;
 }
 
 .footer-column {
@@ -44,21 +34,85 @@
   gap: 8px;
 }
 
-.footer-column h4 {
-  margin: 0 0 5px;
+.footer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #e5b52b;
+  font-family: inherit;
   font-size: 10px;
   font-weight: normal;
+  text-align: left;
+  cursor: pointer;
+}
+
+.footer-chevron {
+  display: none;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .footer-column a {
   color: #ddd;
   text-decoration: none;
   font-size: 10px;
+  transition: color 0.2s ease;
 }
 
+.footer-column a:hover {
+  color: #e5b52b;
+}
+
+/* Mobile footer dropdowns */
 @media (max-width: 600px) {
   .site-footer {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    padding: 20px 0;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .footer-column {
+    width: 100%;
+    gap: 0;
+    border-bottom: 1px solid rgba(140, 105, 24, 0.45);
+  }
+
+  .footer-heading {
+    width: 100%;
+    min-height: 48px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .footer-chevron {
+    display: block;
+    font-size: 18px;
+    line-height: 1;
+    color: #e5b52b;
+  }
+
+  .footer-links {
+    display: none;
+    padding: 0 0 14px;
+    gap: 12px;
+  }
+
+  .footer-links.expanded {
+    display: flex;
+  }
+
+  .footer-column a {
+    font-size: 12px;
   }
 }

@@ -26,6 +26,11 @@
   min-height: 85vh;
 }
 
+/* Move only the sidebar upwards */
+.seat-admin-layout > .admin-sidebar {
+  margin-top: -32px;
+}
+
 .seat-admin-content {
   flex: 1;
   min-width: 0;
@@ -891,6 +896,9 @@
 }
 
 @media (max-width: 650px) {
+   .seat-admin-layout > .admin-sidebar {
+    margin-top: 0;
+  }
   .seat-admin-layout {
     flex-direction: column;
   }

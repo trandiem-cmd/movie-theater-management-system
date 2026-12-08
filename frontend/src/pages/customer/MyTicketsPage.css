@@ -150,3 +150,265 @@
     align-items: flex-start;
   }
 }
+
+.pending-bookings-section {
+  margin-bottom: 40px;
+}
+
+.pending-bookings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.pending-booking-card {
+  padding: 20px;
+  border: 1px solid #e5a83b;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #222;
+}
+
+.pending-booking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.pending-booking-header h3 {
+  margin: 0;
+}
+
+.pending-status {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #fff0c2;
+  color: #875600;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pending-booking-poster {
+  width: 100%;
+  max-width: 150px;
+  height: 210px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.pending-booking-info p {
+  margin: 9px 0;
+  line-height: 1.5;
+}
+
+.pending-seats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.pending-booking-note {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #ead8b2;
+  color: #875600;
+  font-size: 13px;
+}
+.pending-seat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.seat-item {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f5f5f5;
+  font-size: 13px;
+}
+
+.ticket-type {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 8px;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.cancel-booking-button {
+  margin-top: 15px;
+  padding: 10px 18px;
+  background-color: #b3261e;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.cancel-booking-button:hover {
+  background-color: #8f1d18;
+}
+
+.cancel-booking-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Booking Cancellation Confirmation Modal */
+.cancel-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.cancel-modal {
+  background: #111;
+  color: #fff;
+  border: 1px solid #d4af37;
+  border-radius: 12px;
+  padding: 30px;
+  width: 100%;
+  max-width: 450px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+
+.cancel-modal h2 {
+  color: #d4af37;
+  margin-bottom: 15px;
+}
+
+.cancel-modal p {
+  color: #ddd;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.cancel-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cancel-modal-actions button {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-modal-back-button {
+  background: #333;
+  color: #fff;
+}
+
+.cancel-modal-back-button:hover {
+  background: #444;
+}
+
+.cancel-modal-confirm-button {
+  background: #b3261e;
+  color: #fff;
+}
+
+.cancel-modal-confirm-button:hover {
+  background: #8f1d18;
+}
+
+.cancel-modal-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Booking cancellation success message */
+.booking-success-message {
+  background: rgba(46, 125, 50, 0.15);
+  color: #81c784;
+  border: 1px solid #4caf50;
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin: 20px 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.continue-payment-button {
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px 18px;
+  background-color: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.continue-payment-button:hover {
+  background-color: #1d4ed8;
+}
+
+.continue-payment-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.pending-booking-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.pending-booking-actions button {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+  padding: 11px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.continue-payment-button {
+  background-color: #396af2;
+  color: #fff;
+  border: none;
+}
+
+.continue-payment-button:hover {
+  background-color: #1d4ed8;
+}
+
+.pending-booking-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .pending-booking-actions {
+    flex-direction: column;
+  }
+}

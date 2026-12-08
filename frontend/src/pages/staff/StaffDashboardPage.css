@@ -131,3 +131,88 @@
   color: #ff8585;
   font-size: 14px;
 }
+
+/* Tablet responsiveness */
+@media (max-width: 1000px) {
+  .staff-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .staff-stat-card {
+    padding: 16px;
+  }
+}
+
+/* Mobile responsiveness */
+@media (max-width: 700px) {
+  .staff-dashboard {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .staff-dashboard h1 {
+    font-size: 25px;
+  }
+
+  .staff-dashboard-subtitle {
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .staff-stat-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .staff-stat-card {
+    min-height: 100px;
+    padding: 16px;
+  }
+
+  .staff-stat-card h3 {
+    font-size: 14px;
+  }
+
+  .staff-stat-card h2 {
+    font-size: 27px;
+  }
+
+  .staff-quick-actions h2 {
+    font-size: 22px;
+  }
+
+  .staff-action-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .staff-action-grid a {
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 12px;
+  }
+}
+
+/* Very narrow phones */
+@media (max-width: 380px) {
+  .staff-dashboard h1 {
+    font-size: 22px;
+  }
+
+  .staff-stat-card {
+    padding: 14px;
+  }
+
+  .staff-action-grid a {
+    font-size: 13px;
+  }
+}
+
+.staff-dashboard-description {
+  margin: -16px 0 24px;
+  color: #bdbdbd;
+  font-size: 16px;
+  line-height: 1.5;
+}

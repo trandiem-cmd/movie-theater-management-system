@@ -1,3 +1,4 @@
+
 /* Page header */
 
 .staff-reservations-header {
@@ -111,6 +112,7 @@
 
 .staff-reservation-table {
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
@@ -325,6 +327,11 @@
 /* Reservation table footer */
 
 .staff-reservation-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
   padding: 14px 12px;
   border-top: 1px solid #332b19;
   color: #bdbdbd;
@@ -368,18 +375,18 @@
   cursor: not-allowed;
 }
 
-
-/* Automatic refresh information */
+/* Last updated */
 
 .staff-reservation-refresh-info {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+  justify-content: flex-start;
+  width: 100%;
+  margin-top: 0;
   margin-bottom: 16px;
   color: #aaaaaa;
   font-size: 12px;
+  text-align: left;
 }
 
 .staff-reservation-refresh-warning {
@@ -393,14 +400,6 @@
 }
 
 /* Reservation pagination */
-
-.staff-reservation-table-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 15px;
-}
 
 .staff-reservation-pagination {
   display: flex;
@@ -451,5 +450,107 @@
   .staff-reservation-table-footer {
     flex-direction: column;
     align-items: center;
+  }
+}
+
+/* Date filters */
+
+.staff-reservation-date-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+
+.staff-reservation-date-filter button {
+  min-height: 38px;
+  padding: 8px 16px;
+  background: linear-gradient(#171717, #080808);
+  border: 1px solid #a98200;
+  border-radius: 22px;
+  color: #d6a32c;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.staff-reservation-date-filter button:hover {
+  background: #332800;
+}
+
+.staff-reservation-date-filter button.active {
+  background: #d6a32c;
+  border-color: #d6a32c;
+  color: #080808;
+  font-weight: 600;
+}
+
+/* Custom date range */
+
+.staff-reservation-custom-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 15px;
+  background: linear-gradient(#171717, #080808);
+  border: 1px solid #a98200;
+  border-radius: 10px;
+}
+
+.staff-reservation-custom-date label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d6a32c;
+  font-size: 13px;
+}
+
+.staff-reservation-custom-date input {
+  min-height: 36px;
+  padding: 7px 10px;
+  background: #252525;
+  border: 1px solid #777;
+  border-radius: 6px;
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+  outline: none;
+}
+
+.staff-reservation-custom-date input:focus {
+  border-color: #d6a32c;
+}
+
+/* Responsive date filters */
+
+@media (max-width: 700px) {
+  .staff-reservation-date-filter {
+    gap: 8px;
+  }
+
+  .staff-reservation-date-filter button {
+    flex: 1;
+    min-width: 100px;
+  }
+
+  .staff-reservation-custom-date {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .staff-reservation-custom-date label {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .staff-reservation-custom-date input {
+    width: 100%;
+    box-sizing: border-box;
   }
 }

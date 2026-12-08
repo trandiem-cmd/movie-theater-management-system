@@ -23,7 +23,8 @@ import { cleanupExpiredReservations } from "./scripts/reservationCleanup.js";
 import counterPaymentRoutes from "./routes/counterPayment.routes.js";
 import { cleanupExpiredCounterBookings } from "./controllers/counterPayment.controller.js";
 import ticketRoutes from "./routes/ticket.routes.js";
-
+import corporateBookingRoutes from "./routes/corporateBooking.routes.js";
+import { processExpiredOnlineBookings } from "./controllers/bookingExpiry.controller.js";
 dotenv.config();
 
 const app = express();
@@ -44,6 +45,8 @@ app.use(
     credentials: true,
   })
 );
+
+
 
 // Request logger
 app.use((req, _res, next) => {
@@ -84,7 +87,7 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       maxAge: 24 * 60 * 60 * 1000,
     },
   })
@@ -118,9 +121,12 @@ app.get("/api/health", async (_req, res) => {
 // API routes
 app.use("/api/movies", movieRoutes);
 
+// Corporate Booking
+app.use("/api/corporate-bookings", corporateBookingRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
+
 
 // Seat Management
 app.use("/api/rooms", seatRoutes);
@@ -137,6 +143,9 @@ app.use("/api/pricing", pricingRoutes);
 
 // Booking
 app.use("/api/bookings", bookingRoutes);
+
+// Payment
+app.use("/api/payments", paymentRoutes);
 
 // Counter Payment Management
 app.use("/api/payments/counter", counterPaymentRoutes);
@@ -155,6 +164,7 @@ async function runReservationCleanup() {
   try {
     await cleanupExpiredReservations();
     await cleanupExpiredCounterBookings();
+    await processExpiredOnlineBookings();
   } catch (error) {
     console.error("Automatic cleanup failed:", error);
   } finally {
