@@ -2,6 +2,53 @@
 import pool from "../config/database.js";
 import { validateShowtime } from "../validators/showtime.validator.js";
 
+const MOVIE_START_OFFSET_MINUTES = 27;
+
+function calculateMovieTimes(doorOpenTime, movieDuration) {
+  const doorOpen = new Date(doorOpenTime);
+
+  const movieStartTime = new Date(
+    doorOpen.getTime() +
+      MOVIE_START_OFFSET_MINUTES * 60 * 1000
+  );
+
+  const movieEndTime = new Date(
+    movieStartTime.getTime() +
+      movieDuration * 60 * 1000
+  );
+
+  return { movieStartTime, movieEndTime };
+}
+
+async function isWithinMovieReleaseWindow(
+  client,
+  movieId,
+  movieStartTime,
+  movieEndTime
+) {
+  const result = await client.query(
+    `SELECT
+       (
+         release_date IS NOT NULL
+         AND $2::timestamptz >=
+           (release_date::timestamp AT TIME ZONE 'Europe/Helsinki')
+         AND (
+           end_date IS NULL
+           OR $3::timestamptz <
+             ((end_date + 1)::timestamp AT TIME ZONE 'Europe/Helsinki')
+         )
+       ) AS is_valid
+     FROM movies
+     WHERE movie_id = $1`,
+    [
+      movieId,
+      movieStartTime.toISOString(),
+      movieEndTime.toISOString(),
+    ]
+  );
+
+  return result.rows[0]?.is_valid === true;
+}
 // POST /api/admin/showtimes
 export async function createShowtime(req, res) {
   const validation = validateShowtime(req.body);
@@ -49,9 +96,10 @@ export async function createShowtime(req, res) {
 
     // Get the selected movie and its duration.
     const movieResult = await client.query(
-      `SELECT movie_id, duration
-       FROM movies
-       WHERE movie_id = $1`,
+      `SELECT movie_id, duration, release_date, end_date
+      FROM movies
+      WHERE movie_id = $1
+      FOR UPDATE`,
       [showtime.movie_id]
     );
 
@@ -76,15 +124,30 @@ export async function createShowtime(req, res) {
     }
 
     // Calculate actual movie start and end times.
-    const doorOpenTime = new Date(showtime.door_open_time);
+    const { movieStartTime, movieEndTime } =
+      calculateMovieTimes(
+        showtime.door_open_time,
+        movieDuration
+      );
 
-    const movieStartTime = new Date(
-      doorOpenTime.getTime() + 27 * 60 * 1000
-    );
+    // Check movie release and end dates.
+    const validReleaseWindow =
+      await isWithinMovieReleaseWindow(
+        client,
+        showtime.movie_id,
+        movieStartTime,
+        movieEndTime
+      );
 
-    const movieEndTime = new Date(
-      movieStartTime.getTime() + movieDuration * 60 * 1000
-    );
+    if (!validReleaseWindow) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        success: false,
+        message:
+          "The movie screening must start on or after its release date and finish on or before its end date.",
+      });
+    }
 
     // Check conflicts from door opening until movie end.
     const conflictResult = await client.query(
@@ -276,9 +339,10 @@ export async function updateShowtime(req, res) {
 
     // Get the selected movie and its duration.
     const movieResult = await client.query(
-      `SELECT movie_id, duration
-       FROM movies
-       WHERE movie_id = $1`,
+      `SELECT movie_id, duration, release_date, end_date
+      FROM movies
+      WHERE movie_id = $1
+      FOR UPDATE`,
       [showtime.movie_id]
     );
 
@@ -303,16 +367,30 @@ export async function updateShowtime(req, res) {
     }
 
     // Recalculate actual movie start and end times.
-    const doorOpenTime = new Date(showtime.door_open_time);
+    const { movieStartTime, movieEndTime } =
+      calculateMovieTimes(
+        showtime.door_open_time,
+        movieDuration
+      );
 
-    const movieStartTime = new Date(
-      doorOpenTime.getTime() + 27 * 60 * 1000
-    );
+    // Check movie release and end dates.
+    const validReleaseWindow =
+      await isWithinMovieReleaseWindow(
+        client,
+        showtime.movie_id,
+        movieStartTime,
+        movieEndTime
+      );
 
-    const movieEndTime = new Date(
-      movieStartTime.getTime() + movieDuration * 60 * 1000
-    );
+    if (!validReleaseWindow) {
+      await client.query("ROLLBACK");
 
+      return res.status(400).json({
+        success: false,
+        message:
+          "The movie screening must start on or after its release date and finish on or before its end date.",
+      });
+    }
     // Check for conflicts, excluding the showtime being edited.
     const conflictResult = await client.query(
       `SELECT showtime_id
@@ -480,7 +558,7 @@ export async function getAdminShowtimes(req, res) {
       `UPDATE showtimes
        SET status = 'completed'
        WHERE status = 'scheduled'
-       AND (door_open_time AT TIME ZONE 'Europe/Helsinki')::date
+       AND (end_time AT TIME ZONE 'Europe/Helsinki')::date
            < (NOW() AT TIME ZONE 'Europe/Helsinki')::date`
     );
 
@@ -508,7 +586,7 @@ export async function getAdminShowtimes(req, res) {
        JOIN movies m ON s.movie_id = m.movie_id
        JOIN rooms r ON s.room_id = r.room_id
        JOIN theaters t ON r.theater_id = t.theater_id
-       ORDER BY s.door_open_time ASC`
+       ORDER BY s.door_open_time DESC`
     );
 
     return res.status(200).json({

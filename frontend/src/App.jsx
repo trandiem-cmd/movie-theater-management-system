@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Footer from "./components/common/Footer";
 import Header from "./components/common/Header";
@@ -9,6 +9,10 @@ import MovieManagementPage from "./pages/admin/MovieManagementPage";
 import ShowtimeManagementPage from "./pages/admin/ShowtimeManagementPage";
 import AddShowtimePage from "./pages/admin/AddShowtimePage";
 import TheaterManagementPage from "./pages/admin/TheaterManagementPage";
+import DashboardPage from "./pages/admin/DashboardPage";
+import ReportsPage from "./pages/admin/ReportsPage";
+import BookingManagementPage from "./pages/admin/BookingManagementPage";
+import PricingPolicyManagementPage from "./pages/admin/PricingPolicyManagementPage";
 
 import HomePage from "./pages/customer/HomePage";
 import MovieListPage from "./pages/customer/MovieListPage";
@@ -29,6 +33,20 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ProfilePage from "./pages/auth/ProfilePage";
 import TheaterListPage from "./pages/customer/TheaterListPage";
 
+import StaffLayout from "./pages/staff/StaffLayout";
+import StaffDashboardPage from "./pages/staff/StaffDashboardPage";
+import StaffReservationsPage from "./pages/staff/StaffReservationsPage";
+import StaffBookingsPage from "./pages/staff/StaffBookingsPage";
+import StaffCounterPaymentsPage from "./pages/staff/StaffCounterPaymentsPage";
+import StaffTicketValidationPage from "./pages/staff/StaffTicketValidationPage";
+
+import AdminCounterPaymentsPage from "./pages/admin/AdminCounterPaymentsPage";
+import AdminTicketValidationPage from "./pages/admin/AdminTicketValidationPage";
+import AdminReservationsPage from "./pages/admin/AdminReservationsPage";
+
+import CorporateBookingsPage from "./pages/customer/CorporateBookingsPage";
+import AdminCorporateBookingManagementPage from "./pages/admin/AdminCorporateBookingManagementPage";
+
 import "./App.css";
 
 
@@ -43,6 +61,12 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/movies" element={<MovieListPage />} />
           <Route path="/movies/:id" element={<MovieDetailPage />} />
+
+          <Route path="/corporate" element={<CorporateBookingsPage />} />
+          <Route
+            path="/private-screening"
+            element={<Navigate to="/corporate" replace />}
+          />
 
 
           <Route path="/theaters" element={<TheaterListPage />} />
@@ -74,15 +98,52 @@ function App() {
           {/* Protected customer pages */}
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/my-tickets" element={<MyTicketsPage />} />
+            
           </Route>
 
-          {/* Admin pages */}
-            <Route
-              path="/admin/movies"
-              element={<MovieManagementPage />}
-            />
+          <Route element={<ProtectedRoute allowedRole="customer" />}>
+            <Route path="/my-tickets" element={<MyTicketsPage />} />
+          </Route>
+            {/* Admin pages */}
+            <Route element={<ProtectedRoute allowedRole="admin" />}>
+              <Route
+                path="/admin/dashboard"
+                element={<DashboardPage />}
+              />
 
+              <Route
+                path="/admin/movies"
+                element={<MovieManagementPage />}
+              />
+              <Route
+                path="/admin/reports"
+                element={<ReportsPage />}
+              />
+              <Route
+                path="/admin/reservations"
+                element={<AdminReservationsPage />}
+              />
+              <Route
+                path="/admin/bookings"
+                element={<BookingManagementPage />}
+              />
+              <Route
+              path="/admin/corporate-bookings"
+              element={<AdminCorporateBookingManagementPage />}
+            />
+              <Route
+               path="/admin/ticket-validation"
+               element={<AdminTicketValidationPage />}
+            />
+              <Route
+                path="/admin/pricing-policies"
+                element={<PricingPolicyManagementPage />}
+              />
+              <Route
+                path="/admin/theaters"
+                element={<TheaterManagementPage />}
+              />
+            </Route>
             {/* Customer Seat Selection */}
             <Route
               path="/showtimes/:id/seats"
@@ -101,18 +162,31 @@ function App() {
               />
             </Route>
 
-            {/* Admin Theater Management */}
-            <Route
-              path="/admin/theaters"
-              element={<TheaterManagementPage />}
-            />
-
            {/* Admin Seat Management */}
           <Route element={<ProtectedRoute allowedRole="admin" />}>
             <Route
               path="/admin/seats"
               element={<SeatManagementPage />}
             />
+          </Route>
+
+          {/* Admin Counter Payment Management */}
+          <Route element={<ProtectedRoute allowedRole="admin" />}>
+            <Route
+              path="/admin/counter-payments"
+              element={<AdminCounterPaymentsPage />}
+            />
+          </Route>
+
+          {/* Staff pages */}
+          <Route element={<ProtectedRoute allowedRole="staff" />}>
+            <Route path="/staff" element={<StaffLayout />}>
+              <Route path="dashboard" element={<StaffDashboardPage />} />
+              <Route path="reservations" element={<StaffReservationsPage />} />
+              <Route path="bookings" element={<StaffBookingsPage />} />
+              <Route path="counter-payments" element={<StaffCounterPaymentsPage />} />
+              <Route path="ticket-validation" element={<StaffTicketValidationPage />} />
+            </Route>
           </Route>
 
         </Routes>

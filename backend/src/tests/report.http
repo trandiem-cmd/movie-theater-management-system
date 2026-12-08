@@ -1,0 +1,11 @@
+### Test get booking report
+GET http://localhost:3001/api/admin/reports/bookings
+Content-Type: application/json
+
+### Test get occupancy report
+GET http://localhost:3001/api/admin/reports/occupancy
+Content-Type: application/json
+
+### Test get revenue report
+GET http://localhost:3001/api/admin/reports/revenue
+Content-Type: application/json

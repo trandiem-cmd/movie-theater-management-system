@@ -1,0 +1,351 @@
+@import "./StaffReservationsPage.css";
+
+/* Page header */
+
+.staff-counter-header {
+  margin-bottom: 28px;
+}
+
+.staff-counter-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  color: #d6a32c;
+  font-size: 30px;
+  font-weight: normal;
+}
+
+.staff-counter-header p {
+  margin: 0;
+  color: #bdbdbd;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Payment statuses */
+
+.counter-payment-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border: 1px solid;
+  border-radius: 5px;
+  font-size: 12px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.counter-payment-status.pending {
+  background: #292113;
+  border-color: #8c6927;
+  color: #e8bc55;
+}
+
+.counter-payment-status.paid {
+  background: #101f13;
+  border-color: #286b3b;
+  color: #83d69b;
+}
+
+/* Table footer */
+
+.counter-payment-table-footer {
+  padding: 14px 12px;
+  border-top: 1px solid #332b19;
+  color: #bdbdbd;
+  font-size: 13px;
+}
+
+/* Expected payment amount */
+
+.counter-payment-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 0;
+  margin-top: 12px;
+  border-top: 1px solid #a98200;
+  border-bottom: 1px solid #a98200;
+  color: #d6a32c;
+  font-size: 15px;
+}
+
+.counter-payment-amount strong {
+  color: #e0ad00;
+  font-size: 22px;
+  font-weight: normal;
+}
+
+/* Received amount form */
+
+.counter-payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.counter-payment-form label {
+  color: #d6a32c;
+  font-size: 14px;
+}
+
+.counter-payment-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  background: #080808;
+  border: 1px solid #a98200;
+  border-radius: 8px;
+  color: #eeeeee;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.counter-payment-form input:focus {
+  outline: 1px solid #d6a32c;
+}
+
+/* Payment buttons */
+
+.counter-payment-confirm,
+.counter-payment-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.counter-payment-confirm {
+  background: #c69a00;
+  border: 1px solid #c69a00;
+  color: #111111;
+  font-weight: bold;
+}
+
+.counter-payment-confirm:hover {
+  background: #e0b52e;
+}
+
+.counter-payment-close {
+  margin-top: 10px;
+  background: transparent;
+  border: 1px solid #a98200;
+  color: #d6a32c;
+}
+
+.counter-payment-close:hover {
+  background: #332800;
+}
+
+/* Feedback messages */
+
+.counter-payment-error,
+.counter-payment-success {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.counter-payment-error {
+  background: #241010;
+  border-color: #8b2929;
+  color: #ff8585;
+}
+
+.counter-payment-success {
+  margin-top: 15px;
+  background: #101f13;
+  border-color: #286b3b;
+  color: #83d69b;
+}
+
+/* Confirmation popup */
+
+.counter-payment-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.counter-payment-modal {
+  width: 100%;
+  max-width: 460px;
+  padding: 26px;
+  background: linear-gradient(#171717, #080808);
+  border: 1px solid #a98200;
+  border-radius: 12px;
+}
+
+.counter-payment-modal h2 {
+  margin: 0 0 18px;
+  color: #d6a32c;
+  font-size: 23px;
+  font-weight: normal;
+}
+
+.counter-payment-modal p {
+  margin: 0 0 14px;
+  color: #dddddd;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.counter-payment-modal strong {
+  color: #d6a32c;
+}
+
+.counter-payment-modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.counter-payment-modal-actions button {
+  flex: 1;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .counter-payment-modal-actions {
+    flex-direction: column;
+  }
+}
+
+
+/* Additional payment statuses */
+
+.counter-payment-status.expired {
+  background: #292113;
+  border-color: #8c6927;
+  color: #e8bc55;
+}
+
+.counter-payment-status.cancelled {
+  background: #241010;
+  border-color: #8b2929;
+  color: #ff8585;
+}
+
+.counter-payment-status.refunded {
+  background: #142031;
+  border-color: #375d91;
+  color: #91b9ef;
+}
+
+.counter-payment-booking-status {
+  text-transform: capitalize;
+}
+
+/* Refresh information */
+
+.counter-payment-refresh-info {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: #bdbdbd;
+  font-size: 13px;
+}
+
+/* Pagination */
+
+.counter-payment-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.counter-payment-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.counter-payment-pagination button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 5px 8px;
+  background: #171717;
+  border: 1px solid #a98200;
+  border-radius: 5px;
+  color: #d6a32c;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.counter-payment-pagination button:hover:not(:disabled) {
+  background: #332800;
+}
+
+.counter-payment-pagination button.active {
+  background: #c69a00;
+  color: #111111;
+  font-weight: bold;
+}
+
+/* Disabled controls */
+
+.staff-counter-payments button:disabled,
+.counter-payment-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.counter-payment-form input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.staff-counter-payments .counter-payment-error {
+  margin-top: 12px;
+}
+
+.staff-counter-payments > .counter-payment-error {
+  margin-bottom: 16px;
+}
+
+.staff-counter-payments .staff-reservation-detail p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .counter-payment-table-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .counter-payment-refresh-info {
+    flex-direction: column;
+  }
+}
+
+/* Keep counter payment columns readable on smaller screens */
+.staff-counter-payments .staff-reservation-table {
+  min-width: 900px;
+}

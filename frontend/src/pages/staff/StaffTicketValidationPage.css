@@ -1,0 +1,398 @@
+
+/* Main page */
+
+.staff-ticket-validation {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 25px 27px;
+  background: #000;
+  color: #e6e0e0;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Heading */
+
+.ticket-validation-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+.ticket-validation-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ticket-validation-title-row svg {
+  flex-shrink: 0;
+  color: #d6a32c;
+}
+
+.ticket-validation-header h1 {
+  margin: 0;
+  color: #d6a32c;
+  font-size: 33px;
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+.ticket-validation-header p {
+  margin: 0;
+  color: #bbb;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Validation sections */
+
+.ticket-validation-method {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 22px;
+  padding: 24px;
+  border: 1px solid #a98200;
+  border-radius: 8px;
+  background: linear-gradient(#171717, #050505);
+}
+
+.ticket-validation-method h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: #d6a32c;
+  font-size: 21px;
+  font-weight: normal;
+}
+
+.ticket-validation-method h3 svg {
+  flex-shrink: 0;
+  color: #d6a32c;
+}
+
+.ticket-validation-method > p {
+  margin: 0 0 18px;
+  color: #ddd;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.optional-label {
+  margin-left: auto;
+  padding: 5px 11px;
+  border: 1px solid #765b00;
+  border-radius: 20px;
+  color: #d6a32c;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+/* QR scanner */
+
+.ticket-scanner-section {
+  margin: 15px 0 20px;
+}
+
+.ticket-scanner-section #ticket-qr-reader {
+  width: 100%;
+  max-width: 500px;
+  margin-top: 15px;
+  overflow: hidden;
+  border: 1px solid #765b00;
+  border-radius: 8px;
+  background: #080808;
+}
+
+.ticket-scanner-section #ticket-qr-reader video {
+  border-radius: 8px;
+}
+
+.scan-ticket-button,
+.ticket-scanner-section > .ticket-clear-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 20px;
+  border: 1px solid #c69a00;
+  border-radius: 6px;
+  background: #c69a00;
+  color: #080808;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.scan-ticket-button:hover:not(:disabled) {
+  background: #e0b52e;
+}
+
+.ticket-scanner-section > .ticket-clear-button {
+  border-color: #a98200;
+  background: #080808;
+  color: #d6a32c;
+}
+
+.ticket-scanner-section > .ticket-clear-button:hover:not(:disabled) {
+  background: #332800;
+}
+
+.scan-ticket-button:disabled,
+.ticket-scanner-section > .ticket-clear-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.scanner-error {
+  margin-top: 12px;
+  color: #ff7777;
+  font-size: 14px;
+}
+
+.scanner-status {
+  color: #d6a32c;
+}
+
+/* Manual ticket entry */
+
+.ticket-validation-method form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ticket-validation-method form label {
+  color: #e5e0e0;
+  font-size: 15px;
+}
+
+.ticket-validation-method form input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 15px;
+  border: 1px solid #a98200;
+  border-radius: 8px;
+  outline: none;
+  background: linear-gradient(#222, #080808);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.ticket-validation-method form input:focus {
+  border-color: #e2b83f;
+  box-shadow: 0 0 5px #a98200;
+}
+
+.ticket-validation-method form input::placeholder {
+  color: #999;
+}
+
+/* Action buttons */
+
+.ticket-validation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.ticket-validation-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 20px;
+  border: 1px solid #c69a00;
+  border-radius: 6px;
+  background: #c69a00;
+  color: #080808;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ticket-validation-actions button:hover:not(:disabled) {
+  background: #e0b52e;
+}
+
+.ticket-validation-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ticket-validation-actions .ticket-clear-button {
+  border-color: #a98200;
+  background: #080808;
+  color: #d6a32c;
+}
+
+.ticket-validation-actions .ticket-clear-button:hover:not(:disabled) {
+  background: #332800;
+}
+
+/* Validation results */
+
+.ticket-validation-result {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 22px;
+  padding: 24px;
+  border: 1px solid #765b00;
+  border-radius: 8px;
+  background: linear-gradient(#171717, #050505);
+}
+
+.ticket-result-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ticket-result-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ticket-validation-result.valid {
+  border-color: #299d58;
+}
+
+.ticket-validation-result.valid .ticket-result-heading {
+  color: #45c477;
+}
+
+.ticket-validation-result.invalid,
+.ticket-validation-result.error {
+  border-color: #d64b4b;
+}
+
+.ticket-validation-result.invalid .ticket-result-heading,
+.ticket-validation-result.error .ticket-result-heading {
+  color: #f06464;
+}
+
+.ticket-validation-result.already_used {
+  border-color: #d6a32c;
+}
+
+.ticket-validation-result.already_used .ticket-result-heading {
+  color: #d6a32c;
+}
+
+.ticket-validation-result > p {
+  margin: 15px 0;
+  color: #ccc;
+  line-height: 1.5;
+}
+
+.ticket-validation-details {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #765b00;
+}
+
+.ticket-validation-details h3 {
+  margin: 0 0 15px;
+  color: #d6a32c;
+}
+
+.ticket-validation-details p {
+  margin: 10px 0;
+  color: #ddd;
+  font-size: 14px;
+}
+
+.ticket-validation-details strong {
+  color: #fff;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .staff-ticket-validation {
+    padding: 20px;
+  }
+
+  .ticket-validation-header h1 {
+    font-size: 29px;
+  }
+
+  .ticket-validation-header p {
+    font-size: 15px;
+  }
+
+  .ticket-validation-method,
+  .ticket-validation-result {
+    padding: 18px;
+  }
+
+  .ticket-scanner-section {
+    width: 100%;
+  }
+
+  .ticket-scanner-section > .ticket-clear-button,
+  .ticket-scanner-section > .scan-ticket-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .ticket-scanner-section #ticket-qr-reader {
+    max-width: 100%;
+    min-height: 250px;
+  }
+
+  .ticket-scanner-section #ticket-qr-reader video {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 480px) {
+  .staff-ticket-validation {
+    padding: 15px;
+  }
+
+  .ticket-validation-header h1 {
+    font-size: 24px;
+  }
+
+  .ticket-validation-method {
+    padding: 16px;
+  }
+
+  .ticket-validation-method h3 {
+    flex-wrap: wrap;
+    font-size: 18px;
+  }
+
+  .ticket-validation-method > p {
+    font-size: 14px;
+  }
+
+  .ticket-validation-actions {
+    flex-direction: column;
+  }
+
+  .ticket-validation-actions button {
+    width: 100%;
+  }
+
+  .ticket-scanner-section #ticket-qr-reader {
+    min-height: 220px;
+  }
+}

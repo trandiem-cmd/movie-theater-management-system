@@ -1,6 +1,23 @@
 
-import pool from '../config/database.js'
-import { fetchTMDBMovie } from '../utils/tmdb.js'
+import pool from '../config/database.js';
+import { fetchTMDBMovie } from '../utils/tmdb.js';
+
+// Automatically calculate movie status using Helsinki local date.
+const MOVIE_STATUS_SQL = `
+  CASE
+    WHEN release_date IS NULL
+      THEN 'unknown'
+
+    WHEN (NOW() AT TIME ZONE 'Europe/Helsinki')::date < release_date
+      THEN 'coming_soon'
+
+    WHEN end_date IS NOT NULL
+      AND (NOW() AT TIME ZONE 'Europe/Helsinki')::date > end_date
+      THEN 'ended'
+
+    ELSE 'now_showing'
+  END
+`;
 
 // GET /api/movies
 
@@ -11,20 +28,45 @@ export async function getMovies(req, res) {
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 10);
 
-    if (!Number.isSafeInteger(page) || page < 1 ||
-        !Number.isSafeInteger(limit) || limit < 1) {
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid pagination parameters",
+        message: 'Invalid pagination parameters',
       });
     }
 
-    let query = "SELECT * FROM movies WHERE 1=1";
+    const allowedStatuses = [
+      'coming_soon',
+      'now_showing',
+      'ended',
+      'unknown',
+    ];
+
+    if (status && !allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid movie status',
+      });
+    }
+
+    let query = `
+      SELECT
+        movies.*,
+        (${MOVIE_STATUS_SQL}) AS computed_status
+      FROM movies
+      WHERE 1=1
+    `;
+
     const values = [];
 
     if (status) {
       values.push(status);
-      query += ` AND status = $${values.length}`;
+      query += ` AND (${MOVIE_STATUS_SQL}) = $${values.length}`;
     }
 
     if (language) {
@@ -37,23 +79,33 @@ export async function getMovies(req, res) {
       query += ` AND $${values.length} = ANY(genre)`;
     }
 
-    const countResult = await pool.query(
-      query.replace("SELECT *", "SELECT COUNT(*)"),
-      values
-    );
+    const countQuery = `
+      SELECT COUNT(*)
+      FROM movies
+      WHERE 1=1
+      ${status ? `AND (${MOVIE_STATUS_SQL}) = $1` : ''}
+      ${language ? `AND language ILIKE $${status ? 2 : 1}` : ''}
+      ${genre ? `AND $${(status ? 1 : 0) + (language ? 1 : 0) + 1} = ANY(genre)` : ''}
+    `;
+
+    const countResult = await pool.query(countQuery, values);
 
     const totalItems = Number(countResult.rows[0].count);
     const totalPages = Math.ceil(totalItems / limit);
 
     const allowedSortFields = {
-      title: "title",
-      releaseDate: "release_date",
-      duration: "duration",
+      title: 'title',
+      releaseDate: 'release_date',
+      duration: 'duration',
     };
 
-    const sortField = allowedSortFields[req.query.sortBy] || "movie_id";
+    const sortField =
+      allowedSortFields[req.query.sortBy] || 'movie_id';
+
     const sortOrder =
-      req.query.order?.toLowerCase() === "desc" ? "DESC" : "ASC";
+      req.query.order?.toLowerCase() === 'desc'
+        ? 'DESC'
+        : 'ASC';
 
     query += ` ORDER BY ${sortField} ${sortOrder}`;
 
@@ -78,10 +130,11 @@ export async function getMovies(req, res) {
       },
     });
   } catch (error) {
-    console.error("Error fetching movies:", error);
+    console.error('Error fetching movies:', error);
+
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch movies",
+      message: 'Failed to fetch movies',
     });
   }
 }
@@ -90,42 +143,46 @@ export async function getMovies(req, res) {
 
 export async function getMovie(req, res) {
   try {
-    const id = Number(req.params.id)
+    const id = Number(req.params.id);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({
         message: 'Invalid movie ID',
-      })
+      });
     }
 
-    // Find the movie in Neon using its database ID
     const result = await pool.query(
-      'SELECT * FROM movies WHERE movie_id = $1',
+      `
+        SELECT
+          movies.*,
+          (${MOVIE_STATUS_SQL}) AS computed_status
+        FROM movies
+        WHERE movie_id = $1
+      `,
       [id]
-    )
+    );
 
-    const movie = result.rows[0]
+    const movie = result.rows[0];
 
     if (!movie) {
       return res.status(404).json({
         message: 'Movie not found',
-      })
+      });
     }
 
-    let cast = []
-    let writers = []
-    let productionCompany = null
-    let backdropUrl = null
+    let cast = [];
+    let writers = [];
+    let productionCompany = null;
+    let backdropUrl = null;
 
-    
     if (movie.tmdb_id) {
       try {
-        const tmdbMovie = await fetchTMDBMovie(movie.tmdb_id)
-        backdropUrl = tmdbMovie.backdrop_path
-      ? `https://image.tmdb.org/t/p/w1280${tmdbMovie.backdrop_path}`
-      : null
+        const tmdbMovie = await fetchTMDBMovie(movie.tmdb_id);
 
-       
+        backdropUrl = tmdbMovie.backdrop_path
+          ? `https://image.tmdb.org/t/p/w1280${tmdbMovie.backdrop_path}`
+          : null;
+
         cast = (tmdbMovie.credits?.cast || [])
           .slice(0, 10)
           .map((actor) => ({
@@ -134,9 +191,8 @@ export async function getMovie(req, res) {
             profile: actor.profile_path
               ? `https://image.tmdb.org/t/p/w185${actor.profile_path}`
               : null,
-          }))
+          }));
 
-     
         writers = [
           ...new Set(
             (tmdbMovie.credits?.crew || [])
@@ -145,29 +201,31 @@ export async function getMovie(req, res) {
               )
               .map((person) => person.name)
           ),
-        ]
+        ];
 
         productionCompany =
-          tmdbMovie.production_companies?.[0]?.name || null
+          tmdbMovie.production_companies?.[0]?.name || null;
       } catch (error) {
-        console.error('Failed to fetch TMDB details:', error.message)
+        console.error(
+          'Failed to fetch TMDB details:',
+          error.message
+        );
       }
     }
 
-    
     return res.json({
       ...movie,
       cast,
       writers,
       productionCompany,
       backdrop_url: backdropUrl,
-    })
+    });
   } catch (error) {
-    console.error('Error fetching movie:', error)
+    console.error('Error fetching movie:', error);
 
     return res.status(500).json({
       message: 'Failed to fetch movie',
-    })
+    });
   }
 }
 
@@ -175,18 +233,22 @@ export async function getMovie(req, res) {
 
 export async function getNowShowing(req, res) {
   try {
-    const result = await pool.query(
-      'SELECT * FROM movies WHERE status = $1 ORDER BY movie_id',
-      ['now_showing']
-    )
+    const result = await pool.query(`
+      SELECT
+        movies.*,
+        (${MOVIE_STATUS_SQL}) AS computed_status
+      FROM movies
+      WHERE (${MOVIE_STATUS_SQL}) = 'now_showing'
+      ORDER BY release_date DESC, movie_id
+    `);
 
-    return res.json(result.rows)
+    return res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching now-showing movies:', error)
+    console.error('Error fetching now-showing movies:', error);
 
     return res.status(500).json({
       message: 'Failed to fetch now-showing movies',
-    })
+    });
   }
 }
 
@@ -194,18 +256,22 @@ export async function getNowShowing(req, res) {
 
 export async function getComingSoon(req, res) {
   try {
-    const result = await pool.query(
-      'SELECT * FROM movies WHERE status = $1 ORDER BY release_date',
-      ['coming_soon']
-    )
+    const result = await pool.query(`
+      SELECT
+        movies.*,
+        (${MOVIE_STATUS_SQL}) AS computed_status
+      FROM movies
+      WHERE (${MOVIE_STATUS_SQL}) = 'coming_soon'
+      ORDER BY release_date ASC, movie_id
+    `);
 
-    return res.json(result.rows)
+    return res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching coming-soon movies:', error)
+    console.error('Error fetching coming-soon movies:', error);
 
     return res.status(500).json({
       message: 'Failed to fetch coming-soon movies',
-    })
+    });
   }
 }
 
@@ -222,7 +288,14 @@ export async function searchMovieController(req, res) {
       });
     }
 
-    let query = 'SELECT * FROM movies WHERE title ILIKE $1';
+    let query = `
+      SELECT
+        movies.*,
+        (${MOVIE_STATUS_SQL}) AS computed_status
+      FROM movies
+      WHERE title ILIKE $1
+    `;
+
     const values = [`%${q.trim()}%`];
 
     if (genre) {
@@ -252,4 +325,3 @@ export async function searchMovieController(req, res) {
     });
   }
 }
-

@@ -8,6 +8,9 @@ import {
   ChartColumn,
   Users,
   LogOut,
+  Tags,
+  CreditCard,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -43,11 +46,31 @@ function AdminSidebar({ onLogout }) {
           <CalendarDays />
           Showtimes
         </NavLink>
-
+        <NavLink to="/admin/reservations">
+          <CalendarDays />
+          Reservations
+        </NavLink>
         <NavLink to="/admin/bookings">
           <Ticket />
           Bookings
         </NavLink>
+        <NavLink to="/admin/corporate-bookings">
+        <BriefcaseBusiness />
+        Corporate Bookings
+      </NavLink>
+        <NavLink to="/admin/counter-payments">
+          <CreditCard />
+          Counter Payments
+        </NavLink>
+        <NavLink to="/admin/ticket-validation">
+        <Ticket />
+        Ticket Validation
+      </NavLink>
+        <NavLink to="/admin/pricing-policies">
+          <Tags />
+          Pricing Policies
+        </NavLink>
+
 
         <NavLink to="/admin/reports">
           <ChartColumn />

@@ -273,10 +273,9 @@ CREATE TABLE showtime_seat_allocations (
             AND final_price IS NOT NULL
         )
         OR
-        (
+                (
             status = 'released'
             AND reservation_id IS NULL
-            AND booking_id IS NULL
             AND expires_at IS NULL
         )
     ),
@@ -299,11 +298,13 @@ CREATE TABLE showtime_seat_allocations (
 
 CREATE UNIQUE INDEX uq_showtime_seat
 ON showtime_seat_allocations(showtime_id, seat_id)
-WHERE seat_id IS NOT NULL;
+WHERE seat_id IS NOT NULL
+  AND status IN ('held', 'booked');
 
 CREATE UNIQUE INDEX uq_showtime_wheelchair
 ON showtime_seat_allocations(showtime_id, wheelchair_space_id)
-WHERE wheelchair_space_id IS NOT NULL;
+WHERE wheelchair_space_id IS NOT NULL
+  AND status IN ('held', 'booked');
 
 CREATE INDEX idx_allocations_reservation
 ON showtime_seat_allocations(reservation_id);
@@ -418,3 +419,22 @@ ON password_reset_otps(user_id);
 
 CREATE INDEX idx_password_reset_otps_expires_at
 ON password_reset_otps(expires_at);
+
+-- 1. Add ticket counts to bookings
+ALTER TABLE bookings
+ADD COLUMN adult_count INTEGER NOT NULL DEFAULT 0
+    CHECK (adult_count >= 0),
+ADD COLUMN child_count INTEGER NOT NULL DEFAULT 0
+    CHECK (child_count >= 0),
+ADD COLUMN wheelchair_count INTEGER NOT NULL DEFAULT 0
+    CHECK (wheelchair_count >= 0);
+
+-- 2. Add ticket type to tickets
+ALTER TABLE tickets
+ADD COLUMN ticket_type VARCHAR(20)
+    CHECK (ticket_type IN ('adult', 'child', 'wheelchair'));
+
+-- 3. Add ticket type to showtime_seat_allocations
+ALTER TABLE showtime_seat_allocations
+ADD COLUMN ticket_type VARCHAR(20)
+    CHECK (ticket_type IN ('adult', 'child', 'wheelchair'));

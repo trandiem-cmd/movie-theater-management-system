@@ -1,0 +1,544 @@
+
+/* CORPORATE BOOKING DETAILS MODAL */
+
+
+.corporate-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.corporate-modal {
+  width: 400px;
+  max-width: 90%;
+  height: 100%;
+  max-height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #111;
+  color: #f5f0df;
+  border-left: 1px solid #c9a227;
+  padding: 25px;
+  border-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .corporate-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+
+.corporate-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid #8c7023;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+
+.corporate-modal-header h2 {
+  color: #d4af37;
+  font-size: 23px;
+  margin: 0 0 8px;
+}
+
+.corporate-modal-header p {
+  margin: 0;
+  color: #eee;
+}
+
+.corporate-modal-close {
+  background: transparent;
+  color: #d4af37;
+  border: none;
+  cursor: pointer;
+  padding: 5px;
+}
+
+.corporate-details-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.corporate-details-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.corporate-details-grid span,
+.corporate-message-section label,
+.corporate-admin-section label {
+  color: #d4af37;
+  font-size: 15px;
+}
+
+.corporate-details-grid strong {
+  color: #f5f0df;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.corporate-message-section {
+  margin-top: 20px;
+}
+
+.corporate-message-section p {
+  color: #eee;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+.corporate-admin-section {
+  margin-top: 25px;
+  border-top: 1px solid #8c7023;
+  padding-top: 20px;
+}
+
+.corporate-admin-section label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.corporate-admin-section select,
+.corporate-admin-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #1b1b1b;
+  color: #f5f0df;
+  border: 1px solid #8c7023;
+  border-radius: 6px;
+  padding: 11px;
+  margin-bottom: 20px;
+  font: inherit;
+}
+
+.corporate-admin-section textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.corporate-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid #8c7023;
+}
+
+.corporate-back-button,
+.corporate-save-button {
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.corporate-back-button {
+  background: transparent;
+  color: #d4af37;
+  border: 1px solid #8c7023;
+}
+
+.corporate-save-button {
+  background: #d4af37;
+  color: #000;
+  border: 1px solid #d4af37;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.corporate-back-button:disabled,
+.corporate-save-button:disabled,
+.corporate-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 500px) {
+  .corporate-modal {
+    padding: 18px;
+  }
+
+  .corporate-modal-actions {
+    flex-direction: column;
+  }
+
+  .corporate-modal-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+/* Corporate booking details panel controls */
+
+.corporate-admin-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #a98200;
+}
+
+.corporate-admin-section label {
+  display: block;
+  margin-bottom: 8px;
+  color: #d6a32c;
+  font-size: 13px;
+}
+
+.corporate-admin-section select,
+.corporate-admin-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  margin-bottom: 16px;
+  background: #171717;
+  border: 1px solid #a98200;
+  border-radius: 6px;
+  color: white;
+  font-family: inherit;
+}
+
+.corporate-admin-section textarea {
+  resize: vertical;
+}
+
+.corporate-admin-section .corporate-save-button {
+  width: 100%;
+  justify-content: center;
+}
+
+
+/* Corporate bookings table and details layout */
+
+.corporate-management .staff-reservation-content.has-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+.corporate-management .booking-table-container {
+  min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.corporate-management .booking-table {
+  width: 100%;
+  min-width: 850px;
+  table-layout: auto;
+}
+
+.corporate-management .booking-table th,
+.corporate-management .booking-table td {
+  white-space: normal;
+  padding: 14px 10px;
+}
+
+.corporate-management .booking-table td:last-child {
+  min-width: 95px;
+  white-space: nowrap;
+}
+
+
+
+.corporate-management .staff-reservation-details {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+  .corporate-management .staff-reservation-content.has-details {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 15px;
+  }
+}
+
+
+.corporate-contact-section {
+  margin: 18px 0;
+  padding: 15px 0;
+  border-top: 1px solid #8c7023;
+  border-bottom: 1px solid #8c7023;
+}
+
+.corporate-contact-section h3 {
+  color: #d4af37;
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+
+.corporate-contact-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.corporate-contact-buttons button,
+.corporate-call-button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 7px;
+  background: #171717;
+  border: 1px solid #c9a227;
+  border-radius: 6px;
+  color: #d4af37;
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.corporate-contact-buttons svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.corporate-contact-buttons button:hover,
+.corporate-call-button:hover {
+  background: #d4af37;
+  color: #000;
+}
+
+.corporate-email-composer {
+  margin-top: 14px;
+}
+
+.corporate-email-composer label {
+  display: block;
+  color: #d4af37;
+  font-size: 13px;
+  margin: 10px 0 6px;
+}
+
+.corporate-email-composer input,
+.corporate-email-composer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: #171717;
+  border: 1px solid #8c7023;
+  border-radius: 6px;
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.corporate-email-composer textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.corporate-email-composer button {
+  margin: 10px 6px 0 0;
+  padding: 8px 13px;
+  background: #d4af37;
+  color: #000;
+  border: 1px solid #d4af37;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+
+.corporate-email-feedback {
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.corporate-email-feedback.success {
+  color: #4caf50;
+}
+
+.corporate-email-feedback.error {
+  color: #ff6b6b;
+}
+/* Keep Email Customer and Call Customer buttons identical */
+.corporate-contact-buttons {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.corporate-contact-buttons button,
+.corporate-contact-buttons .corporate-call-button {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #c9a227;
+  border-radius: 9px;
+  background: #171717;
+  color: #d4af37;
+  font-family: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.corporate-contact-buttons button:hover,
+.corporate-contact-buttons .corporate-call-button:hover {
+  background: #d4af37;
+  color: #000;
+}
+
+.corporate-contact-buttons svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.corporate-contact-buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+.corporate-contact-buttons button,
+.corporate-contact-buttons a.corporate-call-button {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px;
+  margin: 0;
+  box-sizing: border-box;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  border: 1px solid #c9a227;
+  border-radius: 8px;
+  background: #171717;
+  color: #d4af37;
+
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.corporate-contact-buttons svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Corporate booking status badges */
+
+.corporate-management .booking-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border: 1px solid;
+  border-radius: 15px;
+  font-size: 11px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* Pending - original RIO gold */
+.corporate-management .booking-status.pending {
+  background: #28200b;
+  border-color: #75601f;
+  color: #e4c45c;
+}
+
+/* Approved - green */
+.corporate-management .booking-status.approved {
+  background: #10200d;
+  border-color: #426b3c;
+  color: #a9d994;
+}
+
+/* Rejected - red */
+.corporate-management .booking-status.rejected {
+  background: #290d0d;
+  border-color: #853c3c;
+  color: #ff9999;
+}
+
+/* Cancelled - amber */
+.corporate-management .booking-status.cancelled {
+  background: #292113;
+  border-color: #8c6927;
+  color: #e8bc55;
+}
+
+/* Completed - blue */
+.corporate-management .booking-status.completed {
+  background: #101b29;
+  border-color: #355d91;
+  color: #8eb9f0;
+}
+
+.corporate-status-buttons {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 20px;
+  flex-wrap: wrap;
+}
+
+.corporate-status-button {
+  flex: 1;
+  min-width: 90px;
+  padding: 11px 8px;
+  border: 1px solid #75601f;
+  border-radius: 7px;
+  background: #171717;
+  color: #d4af37;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.corporate-status-button.pending.active {
+  background: #d4af37;
+  border-color: #d4af37;
+  color: #171717;
+}
+
+.corporate-status-button.approved.active {
+  background: #426b3c;
+  border-color: #31a51f;
+  color: white;
+}
+
+.corporate-status-button.rejected.active {
+  background: #a53b3b;
+  border-color: #851919;
+  color: white;
+}
+
+.corporate-status-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

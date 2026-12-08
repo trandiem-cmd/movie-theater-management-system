@@ -66,7 +66,7 @@ function MovieListPage() {
 
           poster: movie.poster_url,
           ageRating: movie.age_rating || "TBA",
-          status: movie.status,
+          status: movie.computed_status,
         }));
 
         if (!cancelled) {

@@ -1,0 +1,85 @@
+
+### LOGIN AS STAFF OR ADMIN
+# Purpose: Authenticate a staff/admin user before testing ticket validation.
+# Expected: 200 OK and a session cookie.
+
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@riostaff.com",
+  "password": "staff123"
+}
+
+
+### TEST 1: VALID TICKET
+# Purpose: Check that a confirmed and paid ticket is accepted.
+# Expected: 200 OK, status VALID.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": "RIO-99103D46DF89"
+}
+
+
+### TEST 2: ALREADY USED TICKET
+# Purpose: Try to validate the same ticket again.
+# Expected: 409 Conflict, status ALREADY_USED.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": "RIO-99103D46DF89"
+}
+
+
+### TEST 3: INVALID TICKET
+# Purpose: Check how the system handles a ticket code that does not exist.
+# Expected: 404 Not Found, status INVALID.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": "RIO-INVALID123456"
+}
+
+
+### TEST 4: EMPTY TICKET CODE
+# Purpose: Check that the system rejects an empty ticket code.
+# Expected: 400 Bad Request, status INVALID.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": ""
+}
+
+
+### TEST 5: CUSTOMER ACCESS
+# Purpose: Check that a logged-in customer cannot validate tickets.
+# Expected: 403 Forbidden.
+# Important: Send this request using a customer session.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": "RIO-99103D46DF89"
+}
+
+
+### TEST 6: UNAUTHENTICATED ACCESS
+# Purpose: Check that a user who is not logged in cannot validate tickets.
+# Expected: 401 Unauthorized.
+# Important: Send without a session cookie.
+POST http://localhost:3001/api/tickets/validate
+Content-Type: application/json
+
+{
+  "ticket_code": "RIO-99103D46DF89"
+}
+
+
+
+
+

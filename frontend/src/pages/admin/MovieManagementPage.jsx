@@ -24,9 +24,9 @@ const emptyForm = {
   description: "",
   duration: "",
   releaseDate: "",
+  endDate: "",
   ageRating: "",
    // Let the admin choose the movie status instead of defaulting to Coming Soon.
-  status: "",
   director: "",
   genre: "",
   language: "",
@@ -38,7 +38,6 @@ const emptyForm = {
 
 function getFormData(movie) {
   return {
-    // Keep the TMDB ID when editing an existing movie.
     tmdbId: movie.tmdb_id ?? null,
     title: movie.title || "",
     description: movie.description || "",
@@ -46,8 +45,10 @@ function getFormData(movie) {
     releaseDate: movie.release_date
       ? String(movie.release_date).slice(0, 10)
       : "",
+    endDate: movie.end_date
+      ? String(movie.end_date).slice(0, 10)
+      : "",
     ageRating: movie.age_rating || "",
-    status: movie.status || "coming_soon",
     director: movie.director || "",
     genre: Array.isArray(movie.genre)
       ? movie.genre.join(", ")
@@ -64,7 +65,6 @@ function getFormData(movie) {
 
 function getApiPayload(formData) {
   return {
-    // Include the TMDB ID when saving the movie.
     tmdb_id: formData.tmdbId,
     title: formData.title.trim(),
     description: formData.description.trim(),
@@ -84,7 +84,7 @@ function getApiPayload(formData) {
     poster_url: formData.posterUrl.trim(),
     trailer_url: formData.trailerUrl.trim(),
     release_date: formData.releaseDate || null,
-    status: formData.status,
+    end_date: formData.endDate || null,
   };
 }
 
@@ -93,9 +93,10 @@ function getStatusLabel(status) {
     coming_soon: "Coming Soon",
     now_showing: "Now Showing",
     ended: "Ended",
+    unknown: "Unknown",
   };
 
-  return labels[status] || status;
+  return labels[status] || "Unknown";
 }
 
 function AdminMoviePage() {
@@ -103,6 +104,7 @@ function AdminMoviePage() {
 
   const [movies, setMovies] = useState([]);
   const [search, setSearch] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [page, setPage] = useState(1);
 
   const [showForm, setShowForm] = useState(false);
@@ -161,10 +163,18 @@ function AdminMoviePage() {
 
   // Search movies by title.
   const filteredMovies = useMemo(() => {
-    return movies.filter((movie) =>
-      movie.title.toLowerCase().includes(search.toLowerCase().trim())
-    );
-  }, [movies, search]);
+    return movies.filter((movie) => {
+      const matchesSearch = movie.title
+        ?.toLowerCase()
+        .includes(search.trim().toLowerCase());
+
+      const matchesStatus =
+        !selectedStatus ||
+        movie.computed_status === selectedStatus;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [movies, search, selectedStatus]);
 
   // Client-side pagination.
   const totalPages = Math.max(
@@ -186,11 +196,11 @@ function AdminMoviePage() {
 
   // Movie statistics.
   const nowShowing = movies.filter(
-    (movie) => movie.status === "now_showing"
+    (movie) => movie.computed_status === "now_showing"
   ).length;
 
   const comingSoon = movies.filter(
-    (movie) => movie.status === "coming_soon"
+    (movie) => movie.computed_status === "coming_soon"
   ).length;
 
   // Open Add Movie form.
@@ -316,7 +326,7 @@ function AdminMoviePage() {
       );
 
       // Fill available fields from TMDB.
-      // The admin still chooses the Finnish age rating, subtitles, and movie status.
+      // The admin still chooses the Finnish age rating, subtitles, and end date.
       setFormData({
         ...emptyForm,
         tmdbId: details.id,
@@ -376,7 +386,7 @@ function AdminMoviePage() {
 
       const response = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
-        credentials: "same-origin",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -440,7 +450,7 @@ function AdminMoviePage() {
     try {
       const response = await fetch(`${API_URL}/${movie.movie_id}`, {
         method: "DELETE",
-        credentials: "same-origin",
+        credentials: "include",
       });
 
       const data = await response.json();
@@ -489,23 +499,46 @@ function AdminMoviePage() {
     }
   }
 
-  return (
-    <div className="admin-page">
-       <div className="header-title">
-        Movie management
-      </div>
-
-      {/* Main layout */}
+  
+return (
+  <div className="admin-page">
+    <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={handleLogout} />
 
-        {/* Main content */}
-        <main className="admin-main">
+      <main className="admin-main">
+ 
+<div className="admin-page-header">
+  <div className="admin-page-heading">
+    <div className="admin-page-heading-title">
+      <Clapperboard size={34} />
+      <h1>Movie Management</h1>
+    </div>
+
+    <p>
+      Manage movies, movie details, and their availability in RIO Cinema.
+    </p>
+  </div>
+
+  {!showForm && (
+    <div className="admin-page-header-actions">
+      <button
+        className="add-movie-button"
+        onClick={openAddForm}
+      >
+        <Plus size={18} />
+        Add Movies
+      </button>
+    </div>
+  )}
+</div>
+
           {error && (
             <p className="empty-message" role="alert">
               {error}
             </p>
           )}
+
 
           {success && (
             <p className="empty-message" role="status">
@@ -709,29 +742,20 @@ function AdminMoviePage() {
                     </div>
 
                     <div className="form-group">
-                      <label>Movie Status</label>
+                      <label>End date</label>
 
-                      <select
-                        name="status"
-                        value={formData.status}
+                      <input
+                        type="date"
+                        name="endDate"
+                        min={formData.releaseDate || undefined}
+                        value={formData.endDate}
                         onChange={handleFormChange}
-                        required
-                      >
-                        <option value="" disabled>
-                          Select movie status
-                        </option>
-                        <option value="coming_soon">
-                          Coming Soon
-                        </option>
+                      />
 
-                        <option value="now_showing">
-                          Now Showing
-                        </option>
-
-                        <option value="ended">
-                          Ended
-                        </option>
-                      </select>
+                      <small>
+                        The movie will automatically become Ended after this date.
+                        Leave empty if the movie has no planned end date.
+                      </small>
                     </div>
 
                     <div className="form-group">
@@ -810,18 +834,7 @@ function AdminMoviePage() {
           ) : (
             /* Movie Management List */
             <>
-              <div className="page-actions">
-                <div className="header-title">
-                  Movie management
-                </div>
-                <button
-                  className="add-movie-button"
-                  onClick={openAddForm}
-                >
-                  <Plus size={18} />
-                  Add Movies
-                </button>
-              </div>
+             
 
               {/* Summary cards */}
               <section className="summary-cards">
@@ -841,19 +854,35 @@ function AdminMoviePage() {
                 </div>
               </section>
 
-              {/* Search */}
-              <div className="movie-search">
-                <Search size={21} />
+              {/* Search + Status Filter */}
+              <div className="movie-filters">
+                <div className="movie-search">
+                  <Search size={21} />
+                  <input
+                    type="text"
+                    placeholder="Search movies"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
 
-                <input
-                  type="text"
-                  placeholder="Search Movies"
-                  value={search}
+                <select
+                  className="movie-status-filter"
+                  value={selectedStatus}
                   onChange={(event) => {
-                    setSearch(event.target.value);
+                    setSelectedStatus(event.target.value);
                     setPage(1);
                   }}
-                />
+                >
+                  <option value="">All Movies</option>
+                  <option value="now_showing">Now Showing</option>
+                  <option value="coming_soon">Coming Soon</option>
+                  <option value="ended">Ended</option>
+                  <option value="unknown">Unknown</option>
+                </select>
               </div>
 
               {/* Pagination */}
@@ -910,12 +939,16 @@ function AdminMoviePage() {
 
                       <span
                         className={`movie-status ${
-                          movie.status === "coming_soon"
+                          movie.computed_status === "coming_soon"
                             ? "coming-soon"
-                            : ""
+                            : movie.computed_status === "ended"
+                              ? "ended"
+                              : movie.computed_status === "unknown"
+                                ? "unknown"
+                                : ""
                         }`}
                       >
-                        {getStatusLabel(movie.status)}
+                        {getStatusLabel(movie.computed_status)}
                       </span>
 
                       <div className="movie-actions">
@@ -942,6 +975,7 @@ function AdminMoviePage() {
           )}
         </main>
       </div>
+    </div>
     </div>
   );
 }

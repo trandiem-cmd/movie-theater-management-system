@@ -19,6 +19,7 @@
   margin: 0 auto;
 }
 
+
 .admin-page button,
 .admin-page input,
 .admin-page select,
@@ -556,5 +557,127 @@
 
   .location-actions .manage-rooms-button {
     font-size: 10px;
+  }
+}
+
+/* Admin page heading – consistent with Movie Management */
+.theater-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 30px;
+}
+
+.theater-page-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #d4af37;
+}
+
+.theater-page-heading-title h1 {
+  margin: 0;
+  color: #d4af37;
+  font-size: 36px;
+  font-weight: 500;
+}
+
+.theater-page-heading-title svg {
+  flex-shrink: 0;
+  color: #d4af37;
+}
+
+.theater-page-heading p {
+  margin: 0;
+  color: #bdbdbd;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .theater-page-heading-title h1 {
+    font-size: 28px;
+  }
+
+  .theater-page-heading-title svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .theater-page-heading p {
+    font-size: 15px;
+  }
+}
+
+/* ========================================
+   PAGE HEADER – MATCH UI
+======================================== */
+
+.admin-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.admin-page-heading {
+  min-width: 0;
+}
+
+.admin-page-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #d6a32c;
+}
+
+.admin-page-heading-title h1 {
+  margin: 0;
+  color: #d6a32c;
+  font-size: 30px;
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+.admin-page-heading-title svg {
+  flex-shrink: 0;
+  color: #d6a32c;
+}
+
+.admin-page-heading p {
+  margin: 0;
+  color: #bdbdbd;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.admin-page-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1000px) {
+  .admin-page-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-page-heading-title h1 {
+    font-size: 26px;
+  }
+
+  .admin-page-header-actions {
+    width: 100%;
+  }
+
+  .admin-page-header-actions button {
+    flex: 1 1 auto;
   }
 }

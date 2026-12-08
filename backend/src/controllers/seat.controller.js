@@ -336,7 +336,8 @@ export async function getShowtimeSeats(req, res) {
        FROM seats s
        LEFT JOIN showtime_seat_allocations a
          ON a.seat_id = s.seat_id
-         AND a.showtime_id = $1
+        AND a.showtime_id = $1
+        AND a.status IN ('held', 'booked')
        LEFT JOIN reservations r
          ON r.reservation_id = a.reservation_id
        WHERE s.room_id = $2
@@ -361,7 +362,8 @@ export async function getShowtimeSeats(req, res) {
        FROM wheelchair_spaces w
        LEFT JOIN showtime_seat_allocations a
          ON a.wheelchair_space_id = w.wheelchair_space_id
-         AND a.showtime_id = $1
+      AND a.showtime_id = $1
+      AND a.status IN ('held', 'booked')
        LEFT JOIN reservations r
          ON r.reservation_id = a.reservation_id
        WHERE w.room_id = $2

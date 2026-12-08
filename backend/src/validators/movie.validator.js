@@ -13,10 +13,8 @@ const ALLOWED_FIELDS = [
   "poster_url",
   "trailer_url",
   "release_date",
-  "status",
+  "end_date",
 ];
-
-const ALLOWED_STATUSES = ["coming_soon", "now_showing", "ended"];
 
 function cleanOptionalText(value, field, maxLength = Infinity) {
   if (value === undefined || value === null || value === "") {
@@ -36,7 +34,7 @@ function cleanOptionalText(value, field, maxLength = Infinity) {
   return { value: cleaned || null };
 }
 
-function validateDate(value) {
+function validateDate(value, field) {
  if (value === undefined || value === null || value === "") {
     return { value: null };
   }
@@ -45,7 +43,7 @@ function validateDate(value) {
     typeof value !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(value)
   ) {
-    return { error: "release_date must use YYYY-MM-DD format" };
+    return { error: `${field} must use YYYY-MM-DD format` };
   }
 
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -54,7 +52,7 @@ function validateDate(value) {
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
-    return { error: "release_date must be a valid date" };
+    return { error: `${field} must be a valid date` };
   }
 
   return { value };
@@ -176,24 +174,31 @@ export function validateMovie(input, { partial = false } = {}) {
 
   // Release date
   if (!partial || Object.hasOwn(input, "release_date")) {
-    const result = validateDate(input.release_date);
+    const result = validateDate(input.release_date, "release_date");
 
     if (result.error) return result;
 
     movie.release_date = result.value;
   }
 
-  // Status
-  if (!partial || Object.hasOwn(input, "status")) {
-    const status = input.status ?? "coming_soon";
+// End date
+  if (!partial || Object.hasOwn(input, "end_date")) {
+    const result = validateDate(input.end_date, "end_date");
 
-    if (!ALLOWED_STATUSES.includes(status)) {
-      return {
-        error: `status must be one of: ${ALLOWED_STATUSES.join(", ")}`,
-      };
-    }
+    if (result.error) return result;
 
-    movie.status = status;
+    movie.end_date = result.value;
+  }
+
+  // Validate date range when both dates are available in this payload
+  if (
+    movie.release_date &&
+    movie.end_date &&
+    movie.end_date < movie.release_date
+  ) {
+    return {
+      error: "end_date cannot be before release_date",
+    };
   }
 
   return { value: movie };

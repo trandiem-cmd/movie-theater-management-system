@@ -16,7 +16,7 @@ function sendError(res, status, message) {
 }
 
 function generateBookingCode() {
-  return `RIO-${Date.now()}-${randomBytes(3)
+  return `RIO-${randomBytes(3)
     .toString("hex")
     .toUpperCase()}`;
 }
@@ -41,6 +41,7 @@ export async function createBooking(req, res) {
     reservationId,
     bookingType,
     tickets,
+    ticketAssignments,
     customerEmail,
   } = req.body || {};
 
@@ -54,42 +55,166 @@ export async function createBooking(req, res) {
     return sendError(res, 400, "Invalid booking type");
   }
 
-  // 3. Validate ticket quantities.
-  const {
-    regular,
-    child,
-    wheelchair,
-  } = tickets || {};
+// 3. Validate ticket assignments.
+if (
+  !Array.isArray(ticketAssignments) ||
+  ticketAssignments.length < 1 ||
+  ticketAssignments.length > 6
+) {
+  return sendError(
+    res,
+    400,
+    "Select between one and six tickets"
+  );
+}
 
-  if (
-    !isValidQuantity(regular) ||
-    !isValidQuantity(child) ||
-    !isValidQuantity(wheelchair)
-  ) {
-    return sendError(res, 400, "Invalid ticket quantities");
+const allowedTicketTypes = [
+  "adult",
+  "child",
+  "wheelchair",
+];
+
+const seenSeatIds = new Set();
+const seenWheelchairIds = new Set();
+
+for (const assignment of ticketAssignments) {
+  if (!assignment || typeof assignment !== "object") {
+    return sendError(res, 400, "Invalid ticket assignment");
   }
 
-  const totalTickets = regular + child + wheelchair;
+  const {
+    seatId,
+    wheelchairSpaceId,
+    ticketType,
+  } = assignment;
 
-  if (totalTickets < 1 || totalTickets > 6) {
+  if (!allowedTicketTypes.includes(ticketType)) {
+    return sendError(res, 400, "Invalid ticket type");
+  }
+
+  const hasSeatId = seatId != null;
+  const hasWheelchairId = wheelchairSpaceId != null;
+
+  if (hasSeatId === hasWheelchairId) {
     return sendError(
       res,
       400,
-      "Select between one and six tickets"
+      "Each ticket must reference exactly one seat or wheelchair space"
     );
   }
+
+ // Get current logged-in user.
+const sessionUserId = req.session?.user?.user_id ?? null;
+  if (hasSeatId) {
+    if (!isValidId(seatId)) {
+      return sendError(res, 400, "Invalid seat ID");
+    }
+
+    if (ticketType === "wheelchair") {
+      return sendError(
+        res,
+        400,
+        "A normal seat cannot have wheelchair ticket type"
+      );
+    }
+
+    if (seenSeatIds.has(seatId)) {
+      return sendError(res, 400, "Duplicate seat assignment");
+    }
+
+    seenSeatIds.add(seatId);
+  }
+
+  if (hasWheelchairId) {
+    if (!isValidId(wheelchairSpaceId)) {
+      return sendError(
+        res,
+        400,
+        "Invalid wheelchair space ID"
+      );
+    }
+
+    if (ticketType !== "wheelchair") {
+      return sendError(
+        res,
+        400,
+        "A wheelchair space must have wheelchair ticket type"
+      );
+    }
+
+    if (seenWheelchairIds.has(wheelchairSpaceId)) {
+      return sendError(
+        res,
+        400,
+        "Duplicate wheelchair space assignment"
+      );
+    }
+
+    seenWheelchairIds.add(wheelchairSpaceId);
+  }
+}
+
+// Calculate quantities from assignments.
+const adultCount = ticketAssignments.filter(
+  (item) => item.ticketType === "adult"
+).length;
+
+const childCount = ticketAssignments.filter(
+  (item) => item.ticketType === "child"
+).length;
+
+const wheelchairCount = ticketAssignments.filter(
+  (item) => item.ticketType === "wheelchair"
+).length;
+
+const totalTickets = ticketAssignments.length;
+
+// Validate counts sent by frontend for consistency.
+const {
+  regular,
+  child,
+  wheelchair,
+} = tickets || {};
+
+if (
+  !isValidQuantity(regular) ||
+  !isValidQuantity(child) ||
+  !isValidQuantity(wheelchair)
+) {
+  return sendError(res, 400, "Invalid ticket quantities");
+}
+
+if (
+  regular !== adultCount ||
+  child !== childCount ||
+  wheelchair !== wheelchairCount
+) {
+  return sendError(
+    res,
+    400,
+    "Ticket quantities do not match ticket assignments"
+  );
+}
 
   // 4. Get current logged-in user.
   const sessionUserId = req.session?.user?.user_id ?? null;
 
-  // Reserve is only available to registered customers.
-  if (bookingType === "reserve" && !sessionUserId) {
-    return sendError(
-      res,
-      401,
-      "You must sign in to reserve tickets"
-    );
-  }
+const isStaffUser = ["staff", "admin"].includes(
+  String(req.session?.user?.role || "").toLowerCase()
+);
+
+// Reserve is available to registered customers and authorized staff.
+if (
+  bookingType === "reserve" &&
+  !sessionUserId &&
+  !isStaffUser
+) {
+  return sendError(
+    res,
+    401,
+    "You must sign in to reserve tickets"
+  );
+}
 
   // Guest Buy Now requires a valid email.
   const normalizedCustomerEmail = normalizeEmail(customerEmail);
@@ -154,6 +279,7 @@ export async function createBooking(req, res) {
           user_id,
           showtime_id,
           customer_email,
+          booking_method,
           status,
           expires_at,
           (expires_at > clock_timestamp()) AS is_valid
@@ -181,11 +307,29 @@ export async function createBooking(req, res) {
     }
 
     // 6. Check reservation ownership.
+    const userRole = req.session?.user?.role;
+
+    const isStaff = ["staff", "admin"].includes(
+      String(userRole || "").toLowerCase()
+    );
+
+    const isStaffCounterReservation =
+      isStaff &&
+      reservation.booking_method === "counter" &&
+      bookingType === "reserve";
+
+      const loyaltyUserId = isStaffCounterReservation
+  ? null
+  : sessionUserId;
+
     if (
-      reservation.user_id == null
-        ? sessionUserId != null ||
-          !(req.session?.guestReservationIds ?? []).includes(reservationId)
-        : Number(reservation.user_id) !== Number(sessionUserId)
+      !isStaffCounterReservation &&
+      (
+        reservation.user_id == null
+          ? sessionUserId != null ||
+            !(req.session?.guestReservationIds ?? []).includes(reservationId)
+          : Number(reservation.user_id) !== Number(sessionUserId)
+      )
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -197,11 +341,13 @@ export async function createBooking(req, res) {
       );
     }
 
-    // 7. Verify guest email.
+   // 7. Verify customer email.
     if (
-      !sessionUserId &&
-      normalizeEmail(reservation.customer_email) !==
-        normalizedCustomerEmail
+      (isStaffCounterReservation || !sessionUserId) &&
+      (
+        !normalizedCustomerEmail ||
+        normalizeEmail(reservation.customer_email) !== normalizedCustomerEmail
+      )
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -240,7 +386,7 @@ export async function createBooking(req, res) {
             WHEN $2 = 'reserve'
               THEN start_time - INTERVAL '30 minutes'
             ELSE LEAST(
-              statement_timestamp() + INTERVAL '35 minutes',
+              statement_timestamp() + INTERVAL '30 minutes',
               start_time
             )
           END AS booking_expires_at,
@@ -299,7 +445,7 @@ export async function createBooking(req, res) {
     }
 
     // 10. Lock user row to serialize Loyalty calculations.
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const userResult = await client.query(
         `SELECT user_id
          FROM users
@@ -341,11 +487,11 @@ export async function createBooking(req, res) {
       (item) => item.wheelchair_space_id != null
     );
 
-    // 12. Verify ticket quantities against held allocations.
+    // 12. Verify ticket assignments against held allocations.
     if (
-      normalSeats.length !== regular + child ||
-      wheelchairSpaces.length !== wheelchair ||
-      allocations.length !== totalTickets
+      allocations.length !== totalTickets ||
+      normalSeats.length !== adultCount + childCount ||
+      wheelchairSpaces.length !== wheelchairCount
     ) {
       await client.query("ROLLBACK");
       transactionStarted = false;
@@ -353,34 +499,83 @@ export async function createBooking(req, res) {
       return sendError(
         res,
         400,
-        "Ticket quantities do not match reserved seats"
+        "Ticket assignments do not match reserved seats"
       );
     }
 
-    // 13. Assign ticket types deterministically.
+    // 13. Match assignments with actual database allocations.
+    const seatAllocationMap = new Map(
+      normalSeats.map((allocation) => [
+        Number(allocation.seat_id),
+        allocation,
+      ])
+    );
+
+    const wheelchairAllocationMap = new Map(
+      wheelchairSpaces.map((allocation) => [
+        Number(allocation.wheelchair_space_id),
+        allocation,
+      ])
+    );
+
+    const assignedAllocationIds = new Set();
     const ticketAllocations = [];
 
-    let normalIndex = 0;
+    for (const assignment of ticketAssignments) {
+      let allocation;
 
-    for (let i = 0; i < regular; i++) {
-      ticketAllocations.push({
-        ...normalSeats[normalIndex++],
-        ticketType: "regular",
-      });
-    }
+      if (assignment.seatId != null) {
+        allocation = seatAllocationMap.get(
+          Number(assignment.seatId)
+        );
+      } else {
+        allocation = wheelchairAllocationMap.get(
+          Number(assignment.wheelchairSpaceId)
+        );
+      }
 
-    for (let i = 0; i < child; i++) {
-      ticketAllocations.push({
-        ...normalSeats[normalIndex++],
-        ticketType: "child",
-      });
-    }
+      if (!allocation) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
 
-    for (const allocation of wheelchairSpaces) {
+        return sendError(
+          res,
+          400,
+          "A selected seat does not belong to this reservation"
+        );
+      }
+
+      const allocationId = Number(allocation.allocation_id);
+
+      if (assignedAllocationIds.has(allocationId)) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return sendError(
+          res,
+          400,
+          "A reserved seat has been assigned more than once"
+        );
+      }
+
+      assignedAllocationIds.add(allocationId);
+
       ticketAllocations.push({
         ...allocation,
-        ticketType: "wheelchair",
+        ticketType: assignment.ticketType,
       });
+    }
+
+    // Every held allocation must be assigned exactly once.
+    if (assignedAllocationIds.size !== allocations.length) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return sendError(
+        res,
+        400,
+        "Some reserved seats have not been assigned"
+      );
     }
 
     // 14. Calculate ticket prices.
@@ -420,7 +615,7 @@ export async function createBooking(req, res) {
     // Only paid and confirmed Bookings are counted.
     let previousCount = 0;
 
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const loyaltyResult = await client.query(
         `SELECT COUNT(*)::integer AS total
          FROM showtime_seat_allocations a
@@ -438,7 +633,7 @@ export async function createBooking(req, res) {
              WHERE p.booking_id = b.booking_id
                AND p.payment_status = 'success'
            )`,
-        [sessionUserId]
+        [loyaltyUserId]
       );
 
       previousCount = Number(loyaltyResult.rows[0].total);
@@ -450,20 +645,29 @@ export async function createBooking(req, res) {
           reservation_id,
           booking_code,
           total_amount,
+          adult_count,
+          child_count,
+          wheelchair_count,
           status,
           payment_status,
           expires_at
-       )
-       VALUES ($1, $2, 0, 'pending', 'unpaid', $3)
-       RETURNING
+      )
+      VALUES ($1, $2, 0, $3, $4, $5, 'pending', 'unpaid', $6)
+      RETURNING
           booking_id,
           booking_code,
+          adult_count,
+          child_count,
+          wheelchair_count,
           status,
           payment_status,
           expires_at`,
       [
         reservationId,
         generateBookingCode(),
+        adultCount,
+        childCount,
+        wheelchairCount,
         showtime.booking_expires_at,
       ]
     );
@@ -474,7 +678,7 @@ export async function createBooking(req, res) {
     // Registered customers only.
     let successfulClaims = [];
 
-    if (sessionUserId) {
+    if (loyaltyUserId) {
       const discountCount =
         Math.floor((previousCount + totalTickets) / 10) -
         Math.floor(previousCount / 10);
@@ -495,7 +699,7 @@ export async function createBooking(req, res) {
            ON CONFLICT DO NOTHING
            RETURNING claim_id, milestone_number`,
           [
-            sessionUserId,
+            loyaltyUserId,
             booking.booking_id,
             milestone,
             booking.expires_at,
@@ -562,10 +766,11 @@ export async function createBooking(req, res) {
              base_price = $2,
              final_price = $3,
              applied_policies = $4::jsonb,
+             ticket_type = $5,
              expires_at = NULL
-         WHERE allocation_id = $5
-           AND reservation_id = $6
-           AND showtime_id = $7
+         WHERE allocation_id = $6
+           AND reservation_id = $7
+           AND showtime_id = $8
            AND status = 'held'
          RETURNING allocation_id`,
         [
@@ -573,6 +778,7 @@ export async function createBooking(req, res) {
           fromCents(allocation.basePriceCents),
           fromCents(allocation.finalPriceCents),
           JSON.stringify(allocation.policies),
+          allocation.ticketType,
           allocation.allocation_id,
           reservationId,
           reservation.showtime_id,
@@ -744,5 +950,196 @@ export async function createBooking(req, res) {
     if (!clientReleased) {
       client.release();
     }
+  }
+}
+// PATCH /api/bookings/:id/cancel
+// Cancel a booking by authorized Staff or Admin.
+export async function cancelBooking(req, res) {
+  const bookingId = Number(req.params.id);
+
+  if (!isValidId(bookingId)) {
+    return sendError(res, 400, "Invalid booking ID");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the booking to prevent simultaneous changes.
+    const result = await client.query(
+      `SELECT booking_id, status, payment_status
+       FROM bookings
+       WHERE booking_id = $1
+       FOR UPDATE`,
+      [bookingId]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Booking not found");
+    }
+
+    const booking = result.rows[0];
+
+    if (booking.status === "cancelled") {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "Booking is already cancelled");
+    }
+
+    if (!["pending", "confirmed"].includes(booking.status)) {
+      await client.query("ROLLBACK");
+      return sendError(res, 409, "This booking cannot be cancelled");
+    }
+
+    // Cancel the booking while preserving payment history.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE booking_id = $1`,
+      [bookingId]
+    );
+
+    // Release seats while preserving ticket and booking history.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE booking_id = $1
+         AND status = 'booked'`,
+      [bookingId]
+    );
+
+    // Release Loyalty claims belonging to this booking.
+    await client.query(
+      `UPDATE loyalty_discount_claims
+       SET status = 'released'
+       WHERE booking_id = $1
+         AND status = 'claimed'`,
+      [bookingId]
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: {
+        bookingId,
+        status: "cancelled",
+        paymentStatus: booking.payment_status,
+        refundProcessed: false,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Booking cancellation failed:", error);
+
+    return sendError(res, 500, "Failed to cancel booking");
+  } finally {
+    client.release();
+  }
+}
+
+// PATCH /api/bookings/:id/customer-cancel
+// Cancel a customer's own pending and unpaid booking.
+export async function cancelCustomerBooking(req, res) {
+  const bookingId = Number(req.params.id);
+  const userId = req.session?.user?.user_id;
+
+  if (!isValidId(bookingId)) {
+    return sendError(res, 400, "Invalid booking ID");
+  }
+
+  if (!userId) {
+    return sendError(res, 401, "Please sign in to cancel this booking");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the booking and verify customer ownership.
+    const result = await client.query(
+      `SELECT b.booking_id, b.status, b.payment_status
+       FROM bookings b
+       JOIN reservations r
+         ON r.reservation_id = b.reservation_id
+       WHERE b.booking_id = $1
+         AND r.user_id = $2
+       FOR UPDATE OF b`,
+      [bookingId, userId]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return sendError(res, 404, "Booking not found");
+    }
+
+    const booking = result.rows[0];
+
+    if (
+      booking.status !== "pending" ||
+      booking.payment_status !== "unpaid"
+    ) {
+      await client.query("ROLLBACK");
+      return sendError(
+        res,
+        409,
+        "Only pending and unpaid bookings can be cancelled online"
+      );
+    }
+
+    // Cancel the booking while preserving payment history.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE booking_id = $1`,
+      [bookingId]
+    );
+
+    // Release seats while preserving booking history.
+    await client.query(
+      `UPDATE showtime_seat_allocations
+       SET status = 'released',
+           reservation_id = NULL,
+           expires_at = NULL
+       WHERE booking_id = $1
+         AND status = 'booked'`,
+      [bookingId]
+    );
+
+    // Release Loyalty claims belonging to this booking.
+    await client.query(
+      `UPDATE loyalty_discount_claims
+       SET status = 'released'
+       WHERE booking_id = $1
+         AND status = 'claimed'`,
+      [bookingId]
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: {
+        bookingId,
+        status: "cancelled",
+        paymentStatus: booking.payment_status,
+        refundProcessed: false,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Customer booking cancellation failed:", error);
+
+    return sendError(res, 500, "Failed to cancel booking");
+  } finally {
+    client.release();
   }
 }

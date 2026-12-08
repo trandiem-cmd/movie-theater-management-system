@@ -8,6 +8,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  CalendarDays,
 } from "lucide-react";
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const SHOWTIMES_API = `${BASE_URL}/admin/showtimes`;
@@ -170,17 +171,32 @@ export default function ShowtimeManagementPage() {
     setStatusFilter(event.target.value);
     setCurrentPage(1);
   }
-
-  return (
-    <div className="admin-page showtime-management-page">
-
+  // Log out using the shared API function
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
+ return (
+  <div className="admin-page showtime-management-page">
+    <div className="page-container">
       <div className="admin-layout">
-        <AdminSidebar />
+        <AdminSidebar onLogout={handleLogout} />
 
         <main className="admin-main showtime-management-main">
-          <div className="showtime-page-heading">
-            <div>
-              <h1>Showtime Management</h1>
+          <div className="showtime-page-header">
+            <div className="admin-page-heading">
+              <div className="admin-page-heading-title">
+                <CalendarDays size={34} />
+                <h1>Showtime Management</h1>
+              </div>
+
+              <p>
+                Manage movie showtimes, schedules, and screening availability in RIO Cinema.
+              </p>
             </div>
 
             <button
@@ -189,9 +205,11 @@ export default function ShowtimeManagementPage() {
               onClick={() => navigate("/admin/showtimes/new")}
             >
               <Plus size={18} />
-                  Add Showtime
+              Add Showtime
             </button>
           </div>
+
+         
 
           <div className="showtime-summary">
             <div className="showtime-summary-card">
@@ -401,6 +419,7 @@ export default function ShowtimeManagementPage() {
             )}
           </section>
         </main>
+      </div>
       </div>
     </div>
   );

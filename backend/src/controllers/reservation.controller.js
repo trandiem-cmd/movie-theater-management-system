@@ -30,6 +30,16 @@ function ownsReservation(req, reservation) {
     )
   );
 }
+// Allow authorized staff and admins to manage reservations.
+  function canManageReservation(req, reservation) {
+    const role = req.session?.user?.role;
+
+    return (
+      role === "staff" ||
+      role === "admin" ||
+      ownsReservation(req, reservation)
+    );
+}
 
 // POST /api/reservations
 export async function createReservation(req, res) {
@@ -41,11 +51,19 @@ export async function createReservation(req, res) {
 
   const { showtimeId, seatIds, wheelchairSpaceIds, totalSelected } = validation.value;
 
-  // Get customer information from the session
+  // Check whether this is a staff-created counter reservation.
+const isStaffCounterReservation = req.isStaffCounterReservation === true;
+
+  // Get customer information.
   const user = req.session?.user;
-  const userId = user?.user_id ?? null;
-  const customerEmail = user
-    ? user.email.trim().toLowerCase()
+  const userId = isStaffCounterReservation
+    ? null
+    : user?.user_id ?? null;
+
+  const customerEmail = isStaffCounterReservation
+    ? validation.value.customerEmail
+    : user
+      ? user.email.trim().toLowerCase()
     : validation.value.customerEmail;
 
   // Validate customer email.
@@ -222,12 +240,13 @@ export async function createReservation(req, res) {
         booking_method,
         status,
         expires_at
-      ) VALUES ($1, $2, $3, 'online', 'active', NOW() + INTERVAL '10 minutes')
+      ) VALUES ($1, $2, $3, $4, 'active', NOW() + INTERVAL '10 minutes')
       RETURNING reservation_id, user_id, showtime_id, customer_email, status, expires_at`,
       [
         userId,
         showtimeId,
         customerEmail,
+        isStaffCounterReservation ? "counter" : "online",
       ]
     );
 
@@ -246,7 +265,8 @@ export async function createReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, seat_id)
-         WHERE seat_id IS NOT NULL
+        WHERE seat_id IS NOT NULL
+        AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -284,7 +304,8 @@ export async function createReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, wheelchair_space_id)
-         WHERE wheelchair_space_id IS NOT NULL
+        WHERE wheelchair_space_id IS NOT NULL
+        AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -293,7 +314,7 @@ export async function createReservation(req, res) {
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
+         WHERE showtime_seat_allocations.status = 'held'
          RETURNING allocation_id`,
         [
           showtimeId,
@@ -367,6 +388,15 @@ export async function createReservation(req, res) {
     client.release();
   }
 }
+
+
+// POST /api/reservations/staff
+// Create a reservation for a customer at the cinema counter.
+export async function createStaffReservation(req, res) {
+  req.isStaffCounterReservation = true;
+  return createReservation(req, res);
+}
+
 // PUT /api/reservations/:id
 // Updates the seats held by an existing active reservation.
 export async function updateReservation(req, res) {
@@ -555,7 +585,8 @@ export async function updateReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, seat_id)
-         WHERE seat_id IS NOT NULL
+          WHERE seat_id IS NOT NULL
+          AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -564,9 +595,8 @@ export async function updateReservation(req, res) {
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
-            OR (showtime_seat_allocations.status = 'held'
-                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+        WHERE showtime_seat_allocations.status = 'held'
+        AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id
          RETURNING allocation_id`,
         [
           showtimeId,
@@ -590,7 +620,8 @@ export async function updateReservation(req, res) {
          )
          VALUES ($1, $2, $3, $4, 'held', $5)
          ON CONFLICT (showtime_id, wheelchair_space_id)
-         WHERE wheelchair_space_id IS NOT NULL
+          WHERE wheelchair_space_id IS NOT NULL
+          AND status::text IN ('held', 'booked')
          DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
            status = 'held',
@@ -599,9 +630,8 @@ export async function updateReservation(req, res) {
            base_price = NULL,
            final_price = NULL,
            applied_policies = '[]'::jsonb
-         WHERE showtime_seat_allocations.status = 'released'
-            OR (showtime_seat_allocations.status = 'held'
-                 AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id)
+        WHERE showtime_seat_allocations.status = 'held'
+          AND showtime_seat_allocations.reservation_id = EXCLUDED.reservation_id
          RETURNING allocation_id`,
         [
           showtimeId,
@@ -676,8 +706,8 @@ export async function getReservation(req, res) {
 
     const reservation = reservationResult.rows[0];
 
-    // Check reservation ownership
-    if (!ownsReservation(req, reservation)) {
+    // Check reservation ownership or staff/admin authorization
+    if (!canManageReservation(req, reservation)) {
       return sendError(res, 403, "Access denied");
     }
 
@@ -786,11 +816,12 @@ export async function cancelReservation(req, res) {
 
     const reservation = reservationResult.rows[0];
 
-   // Check reservation ownership
-  if (!ownsReservation(req, reservation)) {
+    // Check reservation ownership or staff/admin authorization
+    if (!canManageReservation(req, reservation)) {
       await client.query("ROLLBACK");
       return sendError(res, 403, "Access denied");
     }
+
 
     // Prevent cancellation of converted reservations
     if (reservation.status === "converted") {
@@ -853,5 +884,80 @@ export async function cancelReservation(req, res) {
 
   } finally {
     client.release();
+  }
+}
+
+// GET /api/reservations
+// Retrieve reservations for authorized staff and admins.
+export async function getReservations(req, res) {
+  try {
+    const result = await pool.query(`
+      SELECT
+        r.reservation_id AS id,
+        r.customer_email AS "customerEmail",
+        COALESCE(u.full_name, 'Guest Customer') AS customer,
+        m.title AS movie,
+        t.name AS theater,
+        rm.name AS room,
+        sh.start_time AS "showtime",
+        r.created_at AS "createdAt",
+        r.expires_at AS "expiresAt",
+
+        CASE
+          WHEN r.status = 'active'
+            AND r.expires_at <= NOW()
+          THEN 'expired'
+          ELSE r.status
+        END AS status,
+
+        COALESCE(
+          (
+            SELECT json_agg(
+              CASE
+                WHEN s.seat_id IS NOT NULL THEN
+                  CONCAT(
+                    'Row ', s.row_number,
+                    ', Seat ', s.seat_number
+                  )
+                WHEN ws.wheelchair_space_id IS NOT NULL THEN
+                  CONCAT(
+                    'Wheelchair Space ', ws.space_number
+                  )
+              END
+              ORDER BY s.row_number, s.seat_number, ws.space_number
+            )
+            FROM showtime_seat_allocations a
+            LEFT JOIN seats s
+              ON a.seat_id = s.seat_id
+            LEFT JOIN wheelchair_spaces ws
+              ON a.wheelchair_space_id = ws.wheelchair_space_id
+            WHERE a.reservation_id = r.reservation_id
+          ),
+          '[]'::json
+        ) AS seats
+
+      FROM reservations r
+      JOIN showtimes sh
+        ON r.showtime_id = sh.showtime_id
+      JOIN movies m
+        ON sh.movie_id = m.movie_id
+      JOIN rooms rm
+        ON sh.room_id = rm.room_id
+      JOIN theaters t
+        ON rm.theater_id = t.theater_id
+      LEFT JOIN users u
+        ON r.user_id = u.user_id
+
+      ORDER BY r.created_at DESC
+    `);
+
+    return res.status(200).json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error) {
+    console.error("Error retrieving reservations:", error);
+
+    return sendError(res, 500, "Failed to retrieve reservations");
   }
 }

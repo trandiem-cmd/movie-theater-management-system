@@ -45,6 +45,31 @@ import {
   generateSeatLayout,
 } from "../controllers/seat.controller.js";
 
+import {
+  getRevenueReportController,
+  getRevenueShowtimesController,
+  getBookingReportController,
+  getOccupancyReportController,
+} from "../controllers/report.controller.js";
+
+import {
+  getPricingPoliciesController,
+  createPricingPolicyController,
+  updatePricingPolicyController,
+  updatePricingPolicyStatusController,
+  deletePricingPolicyController,
+} from "../controllers/pricingPolicy.controller.js";
+
+import {
+  getAdminBookings,
+} from "../controllers/adminBooking.controller.js";
+
+import {
+  getAdminCorporateBookings,
+  updateAdminCorporateBooking,
+  sendCorporateBookingEmail,
+} from "../controllers/corporateBooking.controller.js";
+
 import { requireRole } from "../middleware/role.middleware.js";
 
 const router = express.Router();
@@ -140,5 +165,46 @@ router.put("/rooms/:roomId", updateRoom);
 // DELETE /api/admin/rooms/:roomId
 router.delete("/rooms/:roomId", deleteRoom);
 
+// OPERATIONAL REPORTS
+router.get("/reports/revenue", getRevenueReportController);
+router.get("/reports/bookings", getBookingReportController);
+router.get("/reports/occupancy", getOccupancyReportController);
+router.get("/reports/revenue-showtimes",getRevenueShowtimesController);
+
+// ADMIN BOOKING MANAGEMENT
+// GET /api/admin/bookings
+router.get("/bookings", getAdminBookings);
+
+// CORPORATE BOOKING MANAGEMENT
+router.get("/corporate-bookings", getAdminCorporateBookings);
+
+router.patch(
+  "/corporate-bookings/:id",
+  updateAdminCorporateBooking
+);
+
+router.post(
+  "/corporate-bookings/:id/email",
+  sendCorporateBookingEmail
+);
+
+// PRICING POLICY MANAGEMENT
+// GET /api/admin/pricing-policies
+router.get("/pricing-policies", getPricingPoliciesController);
+
+// POST /api/admin/pricing-policies
+router.post("/pricing-policies", createPricingPolicyController);
+
+// PUT /api/admin/pricing-policies/:id
+router.put("/pricing-policies/:id", updatePricingPolicyController);
+
+// PATCH /api/admin/pricing-policies/:id/status
+router.patch(
+  "/pricing-policies/:id/status",
+  updatePricingPolicyStatusController
+);
+
+// DELETE /api/admin/pricing-policies/:id
+router.delete("/pricing-policies/:id", deletePricingPolicyController);
 
 export default router;
