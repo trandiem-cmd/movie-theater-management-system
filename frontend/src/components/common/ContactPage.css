@@ -1,0 +1,203 @@
+.rio-contact-page {
+  min-height: 100vh;
+  background: #000;
+  color: #e5e5e5;
+  padding: 55px 20px 80px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.rio-contact-container {
+  max-width: 950px;
+  margin: 0 auto;
+}
+
+/* Page heading */
+
+.rio-contact-header {
+  padding: 15px 0 40px;
+  border-bottom: 1px solid #393021;
+}
+
+.rio-contact-header h1 {
+  color: #d6a32c;
+  font-size: clamp(30px, 5vw, 42px);
+  letter-spacing: 2px;
+  margin: 0 0 15px;
+}
+
+.rio-contact-header p,
+.rio-section-intro {
+  color: #bdbdbd;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* Main sections */
+
+.rio-contact-section {
+  padding: 38px 0;
+  border-bottom: 1px solid #393021;
+}
+
+.rio-contact-section h2 {
+  color: #d6a32c;
+  font-size: 23px;
+  letter-spacing: 1px;
+  margin: 0 0 15px;
+}
+
+.rio-section-intro {
+  margin-bottom: 30px;
+}
+
+/* Cinema information */
+
+.rio-cinema-contact {
+  padding: 25px 0 30px;
+  border-bottom: 1px solid #29251d;
+}
+
+.rio-cinema-contact:last-child {
+  border-bottom: none;
+  padding-bottom: 5px;
+}
+
+.rio-cinema-contact h3 {
+  color: #fff;
+  font-size: 22px;
+  margin: 0 0 25px;
+}
+
+.rio-contact-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin: 0 0 22px;
+  font-family: Arial, sans-serif;
+}
+
+.rio-contact-info-row > svg {
+  color: #d6a32c;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rio-contact-info-row strong {
+  display: block;
+  color: #d6a32c;
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+
+.rio-contact-info-row p,
+.rio-contact-info-row a {
+  color: #ccc;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.rio-contact-info-row a:hover {
+  color: #d6a32c;
+  text-decoration: underline;
+}
+
+/* Seating */
+
+.rio-cinema-seating {
+  margin-top: 8px;
+}
+
+.rio-cinema-seating > .rio-contact-info-row {
+  margin-bottom: 12px;
+}
+
+.rio-seating-list {
+  margin-left: 34px;
+  max-width: 420px;
+}
+
+.rio-seating-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 14px;
+  margin-bottom: 7px;
+  background: #100e08;
+  border-left: 2px solid #d6a32c;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.rio-seating-row span:last-child {
+  color: #d6a32c;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.rio-seating-note {
+  margin: 12px 0 0 34px;
+  color: #999;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Bottom message */
+
+.rio-contact-footer {
+  text-align: center;
+  padding: 45px 15px 10px;
+}
+
+.rio-contact-footer svg {
+  color: #d6a32c;
+}
+
+.rio-contact-footer h2 {
+  color: #d6a32c;
+  font-size: 24px;
+  letter-spacing: 2px;
+  margin: 15px 0 10px;
+}
+
+.rio-contact-footer p {
+  color: #999;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .rio-contact-page {
+    padding: 35px 18px 55px;
+  }
+
+  .rio-contact-header {
+    padding-bottom: 30px;
+  }
+
+  .rio-contact-section {
+    padding: 30px 0;
+  }
+
+  .rio-contact-section h2 {
+    font-size: 20px;
+  }
+
+  .rio-cinema-contact h3 {
+    font-size: 20px;
+  }
+
+  .rio-seating-list {
+    margin-left: 0;
+  }
+
+  .rio-seating-note {
+    margin-left: 0;
+  }
+}
