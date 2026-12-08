@@ -70,6 +70,12 @@ import {
   sendCorporateBookingEmail,
 } from "../controllers/corporateBooking.controller.js";
 
+import {
+  getAdminStaff,
+  createAdminStaff,
+  updateAdminStaffStatus,
+} from "../controllers/adminUser.controller.js";
+
 import { requireRole } from "../middleware/role.middleware.js";
 
 const router = express.Router();
@@ -206,5 +212,10 @@ router.patch(
 
 // DELETE /api/admin/pricing-policies/:id
 router.delete("/pricing-policies/:id", deletePricingPolicyController);
+
+// STAFF USER MANAGEMENT
+router.get("/users", getAdminStaff);
+router.post("/users", createAdminStaff);
+router.patch("/users/:id/status", updateAdminStaffStatus);
 
 export default router;
