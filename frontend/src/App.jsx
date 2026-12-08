@@ -48,7 +48,11 @@ import AdminReservationsPage from "./pages/admin/AdminReservationsPage";
 import CorporateBookingsPage from "./pages/customer/CorporateBookingsPage";
 import AdminCorporateBookingManagementPage from "./pages/admin/AdminCorporateBookingManagementPage";
 
+
 import ContactPage from "./components/common/ContactPage";
+
+import HelpSupportPage from "./pages/customer/HelpSupportPage";
+import BookingInfoPage from "./pages/customer/BookingInfoPage";
 
 import "./App.css";
 
@@ -70,6 +74,8 @@ function App() {
             path="/private-screening"
             element={<Navigate to="/corporate" replace />}
           />
+          <Route path="/help" element={<HelpSupportPage />} />
+          <Route path="/booking-info" element={<BookingInfoPage />} />
 
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/theaters" element={<TheaterListPage />} />

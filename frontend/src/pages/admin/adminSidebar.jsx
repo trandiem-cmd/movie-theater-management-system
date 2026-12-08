@@ -1,3 +1,5 @@
+
+import { useState } from "react";
 import {
   LayoutDashboard,
   Clapperboard,
@@ -11,84 +13,120 @@ import {
   Tags,
   CreditCard,
   BriefcaseBusiness,
+  Menu,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
 import "./adminSidebar.css";
 
-function AdminSidebar({ onLogout }) {
+function AdminSidebar({ onLogout, isOpen, onToggle }) {
+  const [internalOpen, setInternalOpen] = useState(
+    typeof window !== "undefined" ? window.innerWidth > 700 : true
+  );
+
+  const isControlled = typeof isOpen === "boolean";
+  const sidebarOpen = isControlled ? isOpen : internalOpen;
+
+  function handleToggle() {
+    if (isControlled) {
+      onToggle?.();
+    } else {
+      setInternalOpen((previous) => !previous);
+    }
+  }
+
   return (
-    <aside className="admin-sidebar">
-      <h2>Main Menu</h2>
+    <aside
+      className={`admin-sidebar ${sidebarOpen ? "expanded" : "collapsed"}`}
+    >
+      <div className="sidebar-header">
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={handleToggle}
+          aria-label="Toggle sidebar"
+        >
+          <Menu size={22} />
+        </button>
+
+        {sidebarOpen && <h2>Main Menu</h2>}
+      </div>
 
       <nav className="sidebar-links">
-        <NavLink to="/admin/dashboard">
+        <NavLink to="/admin/dashboard" title="Dashboard">
           <LayoutDashboard />
-          Dashboard
+          {sidebarOpen && <span>Dashboard</span>}
         </NavLink>
 
-        <NavLink to="/admin/movies">
+        <NavLink to="/admin/movies" title="Movies">
           <Clapperboard />
-          Movies
+          {sidebarOpen && <span>Movies</span>}
         </NavLink>
 
-        <NavLink to="/admin/theaters">
+        <NavLink to="/admin/theaters" title="Theaters">
           <Building2 />
-          Theaters
+          {sidebarOpen && <span>Theaters</span>}
         </NavLink>
 
-        <NavLink to="/admin/seats">
-        <Armchair />
-        Seats
-      </NavLink>
+        <NavLink to="/admin/seats" title="Seats">
+          <Armchair />
+          {sidebarOpen && <span>Seats</span>}
+        </NavLink>
 
-        <NavLink to="/admin/showtimes">
+        <NavLink to="/admin/showtimes" title="Showtimes">
           <CalendarDays />
-          Showtimes
+          {sidebarOpen && <span>Showtimes</span>}
         </NavLink>
-        <NavLink to="/admin/reservations">
+
+        <NavLink to="/admin/reservations" title="Reservations">
           <CalendarDays />
-          Reservations
+          {sidebarOpen && <span>Reservations</span>}
         </NavLink>
-        <NavLink to="/admin/bookings">
+
+        <NavLink to="/admin/bookings" title="Bookings">
           <Ticket />
-          Bookings
+          {sidebarOpen && <span>Bookings</span>}
         </NavLink>
-        <NavLink to="/admin/corporate-bookings">
-        <BriefcaseBusiness />
-        Corporate Bookings
-      </NavLink>
-        <NavLink to="/admin/counter-payments">
+
+        <NavLink to="/admin/corporate-bookings" title="Corporate Bookings">
+          <BriefcaseBusiness />
+          {sidebarOpen && <span>Corporate Bookings</span>}
+        </NavLink>
+
+        <NavLink to="/admin/counter-payments" title="Counter Payments">
           <CreditCard />
-          Counter Payments
+          {sidebarOpen && <span>Counter Payments</span>}
         </NavLink>
-        <NavLink to="/admin/ticket-validation">
-        <Ticket />
-        Ticket Validation
-      </NavLink>
-        <NavLink to="/admin/pricing-policies">
+
+        <NavLink to="/admin/ticket-validation" title="Ticket Validation">
+          <Ticket />
+          {sidebarOpen && <span>Ticket Validation</span>}
+        </NavLink>
+
+        <NavLink to="/admin/pricing-policies" title="Pricing Policies">
           <Tags />
-          Pricing Policies
+          {sidebarOpen && <span>Pricing Policies</span>}
         </NavLink>
 
-
-        <NavLink to="/admin/reports">
+        <NavLink to="/admin/reports" title="Reports">
           <ChartColumn />
-          Reports
+          {sidebarOpen && <span>Reports</span>}
         </NavLink>
 
-        <NavLink to="/admin/users">
+        <NavLink to="/admin/users" title="Users">
           <Users />
-          Users
+          {sidebarOpen && <span>Users</span>}
         </NavLink>
       </nav>
 
       <button
+        type="button"
         className="logout-button"
         onClick={onLogout}
+        title="Log out"
       >
         <LogOut />
-        Log out
+        {sidebarOpen && <span>Log out</span>}
       </button>
     </aside>
   );

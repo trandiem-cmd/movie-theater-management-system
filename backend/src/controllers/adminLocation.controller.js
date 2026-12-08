@@ -146,6 +146,7 @@ export async function createTheater(req, res) {
       ]
     );
 
+
     return res.status(201).json({
       success: true,
       message: "Theater created successfully",
@@ -411,6 +412,12 @@ export async function createRoom(req, res) {
         message: "Theater not found",
       });
     }
+    // Automatically create 10 wheelchair spaces for the new room.
+await pool.query(
+  `INSERT INTO wheelchair_spaces (room_id, space_number)
+   SELECT $1, generate_series(1, 10)`,
+  [result.rows[0].room_id]
+);
 
     return res.status(201).json({
       success: true,

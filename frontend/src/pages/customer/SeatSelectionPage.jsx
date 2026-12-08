@@ -44,6 +44,8 @@ function SeatSelectionPage() {
   const [reservationError, setReservationError] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [seatRefreshKey, setSeatRefreshKey] = useState(0);
+  const [showIsolatedSeatWarning, setShowIsolatedSeatWarning] =
+  useState(false);
 
   // Remember whether the customer is on the seat selection page.
   useEffect(() => {
@@ -275,9 +277,11 @@ function SeatSelectionPage() {
   const totalSelected =
     selectedSeats.length + selectedWheelchairSpaces.length;
 
-  // Select or deselect a regular seat
-  function handleSeatClick(seatNumber) {
-    setSeatLimitError("");
+ function handleSeatClick(seatNumber) {
+  setSeatLimitError("");
+
+  // Hide the previous warning when the customer changes their selection.
+  setShowIsolatedSeatWarning(false);
 
     if (selectedSeats.includes(seatNumber)) {
       setSelectedSeats((previous) =>
@@ -294,9 +298,11 @@ function SeatSelectionPage() {
     setSelectedSeats((previous) => [...previous, seatNumber]);
   }
 
-  // Select or deselect a wheelchair space
-  function handleWheelchairClick(spaceNumber) {
-    setSeatLimitError("");
+ function handleWheelchairClick(spaceNumber) {
+  setSeatLimitError("");
+
+  // Hide the previous warning when the customer changes their selection.
+  setShowIsolatedSeatWarning(false);
 
     if (selectedWheelchairSpaces.includes(spaceNumber)) {
       setSelectedWheelchairSpaces((previous) =>
@@ -354,14 +360,90 @@ async function handleCancelReservation() {
   }
 }
 
-  function handleContinueToBooking() {
-    if (hasStartedBooking) {
-      setSyncKey((previous) => previous + 1);
-    }
+// Check if the selected seats leave one empty seat between them.
 
-    setHasStartedBooking(true);
-    setCurrentStep(2);
+function hasIsolatedSeat() {
+  const occupiedSeats = seats.filter(
+    (seat) =>
+      ["booked", "held", "inactive", "unavailable"].includes(
+        seat.status
+      ) || selectedSeats.includes(seat.number)
+  );
+
+  const selectedSeatIds = new Set(
+    seats
+      .filter((seat) => selectedSeats.includes(seat.number))
+      .map((seat) => seat.id)
+  );
+
+  const rows = [...new Set(seats.map((seat) => seat.row))];
+
+  return rows.some((rowNumber) => {
+    const rowSeats = seats
+      .filter((seat) => seat.row === rowNumber)
+      .sort((a, b) => {
+        const first = a.displayOrder ?? a.number;
+        const second = b.displayOrder ?? b.number;
+        return first - second;
+      });
+
+    return rowSeats.some((seat, index) => {
+      if (
+        seat.status !== "available" ||
+        selectedSeats.includes(seat.number)
+      ) {
+        return false;
+      }
+
+      const previousSeat = rowSeats[index - 1];
+      const nextSeat = rowSeats[index + 1];
+
+      const previousOccupied =
+        previousSeat &&
+        occupiedSeats.some(
+          (item) => item.id === previousSeat.id
+        );
+
+      const nextOccupied =
+        nextSeat &&
+        occupiedSeats.some(
+          (item) => item.id === nextSeat.id
+        );
+
+     // Warn only when an empty seat is trapped between two occupied seats
+// and at least one neighbouring seat was selected by this customer.
+return (
+  previousOccupied &&
+  nextOccupied &&
+  (
+    selectedSeatIds.has(previousSeat.id) ||
+    selectedSeatIds.has(nextSeat.id)
+  )
+);
+    });
+  });
+}
+
+function handleContinueToBooking() {
+  if (hasIsolatedSeat()) {
+    setShowIsolatedSeatWarning(true);
+    return;
   }
+
+  proceedToBooking();
+}
+
+function proceedToBooking() {
+  setShowIsolatedSeatWarning(false);
+
+  if (hasStartedBooking) {
+    setSyncKey((previous) => previous + 1);
+  }
+
+  setHasStartedBooking(true);
+  setCurrentStep(2);
+}
+
   return (
     <div className="seat-selection-page">
       {currentStep === 1 ? (
@@ -432,6 +514,7 @@ async function handleCancelReservation() {
               <SeatLegend isCustomer />
               </div>
             </section>
+            
             <ReservationSummary
               selectedSeats={selectedSeats}
               selectedWheelchairSpaces={selectedWheelchairSpaces}
@@ -449,6 +532,9 @@ async function handleCancelReservation() {
                 setSelectedWheelchairSpaces([]);
                 setSeatLimitError("");
               }}
+              showIsolatedSeatWarning={showIsolatedSeatWarning}
+onKeepSelection={proceedToBooking}
+onChangeSeats={() => setShowIsolatedSeatWarning(false)}
               onContinue={handleContinueToBooking}
             />
           </div>

@@ -176,13 +176,14 @@
   padding: 8px 16px;
   background: linear-gradient(#171717, #080808);
   border: 1px solid #a98200;
-  border-radius: 22px;
+  border-radius: 6px;
   color: #d6a32c;
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
+
 
 .staff-bookings-date-filter button:hover {
   background: #332800;
@@ -392,6 +393,35 @@
   border-radius: 5px;
   font-size: 12px;
   text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* Give booking and payment status columns enough space */
+.staff-bookings-table th:nth-child(7),
+.staff-bookings-table td:nth-child(7) {
+  min-width: 160px;
+}
+
+.staff-bookings-table th:nth-child(8),
+.staff-bookings-table td:nth-child(8) {
+  min-width: 110px;
+}
+.staff-bookings-status.showtime_over {
+  border-color: #75601f;
+  background: #28200b;
+  color: #e4c45c;
+  border-radius: 15px;
+  font-size: 11px;
+}
+
+.staff-bookings-cancelled-label {
+  display: inline-block;
+  padding: 9px 15px;
+  border: 1px solid #666;
+  border-radius: 5px;
+  background: #292929;
+  color: #bdbdbd;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -976,4 +1006,7 @@
 .staff-bookings-title-row h1 {
   margin: 0;
   line-height: 2;
+}
+.staff-bookings-date-filter button {
+  border-radius: 6px;
 }

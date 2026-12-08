@@ -16,7 +16,10 @@ function ReservationSummary({
   onClearSelection,
   onCancelReservation,
   onContinue,
-}) {
+  showIsolatedSeatWarning = false,
+  onKeepSelection,
+  onChangeSeats,
+  }) {
   const totalSelected =
     selectedSeats.length + selectedWheelchairSpaces.length;
 
@@ -166,6 +169,36 @@ function ReservationSummary({
           <p>{reservationError}</p>
         </div>
       )}
+      {showIsolatedSeatWarning && (
+  <div className="seat-inline-warning" role="alert">
+    <h3 className="seat-inline-warning-title">
+      <AlertCircle size={18} />
+      Isolated Seat Warning
+    </h3>
+
+    <p>
+      Your seat selection leaves one empty seat between selected
+      seats. This may prevent another customer from booking that
+      seat. Would you like to change your selection?
+    </p>
+
+    <div className="seat-inline-warning-actions">
+      <button
+        type="button"
+        onClick={onKeepSelection}
+      >
+        Keep Selection
+      </button>
+
+      <button
+        type="button"
+        onClick={onChangeSeats}
+      >
+        Change Seats
+      </button>
+    </div>
+  </div>
+)}
 
       <div className="reservation-actions">
         <button

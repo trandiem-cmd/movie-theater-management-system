@@ -2,18 +2,59 @@
 .admin-sidebar {
   width: 240px;
   min-width: 240px;
+  flex: 0 0 240px;
   background: #171717;
   color: white;
   padding: 25px 15px;
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  box-sizing: border-box;
+  transition: width 0.25s ease, flex-basis 0.25s ease;
 }
 
-.admin-sidebar h2 {
+.admin-sidebar.collapsed {
+  width: 65px;
+  min-width: 65px;
+  flex-basis: 65px;
+  padding: 20px 10px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 45px;
+  margin-bottom: 25px;
+}
+
+.sidebar-toggle {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #725817;
+  border-radius: 6px;
+  background: #080808;
+  color: #d4af37;
+  cursor: pointer;
+}
+
+.sidebar-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.sidebar-toggle:hover {
+  background: #333;
+}
+
+.sidebar-header h2 {
+  margin: 0;
   color: #d4af37;
   font-size: 20px;
-  margin-bottom: 25px;
+  font-weight: 600;
 }
 
 .sidebar-links {
@@ -31,10 +72,13 @@
   text-decoration: none;
   border-radius: 6px;
   transition: 0.2s;
+  font-size: 17px;
+  font-weight: 400;
+  white-space: nowrap;
 }
 
 .sidebar-links a:hover {
-  background: #333333;
+  background: #333;
 }
 
 .sidebar-links a.active {
@@ -47,6 +91,7 @@
 .logout-button svg {
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
 }
 
 .logout-button {
@@ -60,13 +105,15 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .logout-button:hover {
   background: #82171b;
 }
 
-/* Main Menu typography – match Admin Seats page */
 .admin-sidebar,
 .admin-sidebar h2,
 .admin-sidebar .sidebar-links,
@@ -75,21 +122,146 @@
   font-family: Georgia, "Times New Roman", serif;
 }
 
-.admin-sidebar h2 {
-  font-size: 20px;
-  font-weight: 600;
+/* Collapsed sidebar */
+.admin-sidebar.collapsed .sidebar-header {
+  justify-content: center;
 }
 
-.admin-sidebar .sidebar-links a {
-  font-size: 17px;
-  font-weight: 400;
+.admin-sidebar.collapsed .sidebar-links {
+  align-items: center;
 }
 
-.admin-sidebar .sidebar-links a.active {
-  font-weight: 600;
+.admin-sidebar.collapsed .sidebar-links a {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  box-sizing: border-box;
 }
 
-.admin-sidebar .logout-button {
-  font-size: 17px;
-  font-weight: 500;
+.admin-sidebar.collapsed .logout-button {
+  justify-content: center;
+  width: 44px;
+  padding: 10px;
+  margin-left: auto;
+  margin-right: auto;
 }
+
+/* Shared layout used by Admin pages */
+.admin-page {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.admin-page > .page-container {
+  width: min(1600px, calc(100% - 76px));
+  max-width: 1600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .admin-page > .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+}
+
+.sidebar-header {
+  background: #171717;
+}
+
+.sidebar-toggle {
+  background: #171717;
+}
+
+.admin-layout {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.admin-main {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .admin-sidebar {
+    min-height: 100vh;
+  }
+
+  .admin-sidebar.collapsed {
+    width: 60px;
+    min-width: 60px;
+    flex-basis: 60px;
+    padding: 15px 7px;
+  }
+
+  .admin-main {
+    padding: 16px 10px;
+    overflow-x: auto;
+  }
+}
+
+
+/* ========================================
+   FINAL SHARED ADMIN MOBILE LAYOUT FIX
+======================================== */
+
+@media (max-width: 700px) {
+  .admin-page .admin-layout {
+    display: flex;
+    flex-direction: row !important;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-page .admin-sidebar {
+    flex: 0 0 240px;
+    width: 240px;
+    min-width: 240px;
+    min-height: 100vh;
+  }
+
+  .admin-page .admin-sidebar.collapsed {
+    flex: 0 0 60px;
+    width: 60px;
+    min-width: 60px;
+    padding: 15px 7px;
+  }
+
+  .admin-page .admin-sidebar .sidebar-links {
+    display: flex;
+    flex-direction: column !important;
+    flex-wrap: nowrap;
+  }
+
+  .admin-page .admin-sidebar .sidebar-header h2,
+  .admin-page .admin-sidebar .logout-button {
+    display: flex;
+  }
+
+  .admin-page .admin-sidebar.collapsed .sidebar-header h2,
+  .admin-page .admin-sidebar.collapsed .logout-button span {
+    display: none;
+  }
+
+  .admin-page .admin-main {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    padding: 20px 12px;
+    overflow-x: auto;
+  }
+}
+

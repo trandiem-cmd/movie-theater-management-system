@@ -303,17 +303,18 @@ const filteredRequests = requests.filter((request) => {
 
   const requestDate = getHelsinkiDateKey(request.created_at);
   const selectedRange = dateRanges[dateFilter];
-
-  const matchesDate =
-    dateFilter === "custom" &&
-    (!customStartDate || !customEndDate)
-      ? false
-      : Boolean(
-          selectedRange &&
-          requestDate &&
-          requestDate >= selectedRange.start &&
-          requestDate <= selectedRange.end
-        );
+const matchesDate =
+  dateFilter === "all"
+    ? true
+    : dateFilter === "custom" &&
+      (!customStartDate || !customEndDate)
+    ? false
+    : Boolean(
+        selectedRange &&
+        requestDate &&
+        requestDate >= selectedRange.start &&
+        requestDate <= selectedRange.end
+      );
 
   return matchesSearch && matchesStatus && matchesDate;
 });
@@ -339,7 +340,9 @@ const rejectedCount = filteredRequests.filter(
   (request) => request.status === "rejected"
 ).length;
   return (
-    <div className="page-container">
+ 
+  <div className="admin-page">
+    <div className="page-container"></div>
       <div className="admin-layout">
         <AdminSidebar onLogout={logout} />
 
@@ -394,6 +397,15 @@ const rejectedCount = filteredRequests.filter(
 
           {/* Date filters */}
 <section className="booking-date-filter">
+  <button
+  type="button"
+  className={`booking-date-button ${
+    dateFilter === "all" ? "active" : ""
+  }`}
+  onClick={() => selectDateFilter("all")}
+>
+  ALL
+</button>
   <button
     type="button"
     className={`booking-date-button ${

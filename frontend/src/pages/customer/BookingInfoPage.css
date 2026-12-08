@@ -1,0 +1,557 @@
+
+.booking-info-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 45px 20px 75px;
+  background: #050505;
+  color: #fff;
+  font-family: "Jomolhari", Georgia, serif;
+}
+
+.booking-info-container {
+  width: min(1120px, 88%);
+  margin: 0 auto;
+}
+
+/* Header */
+
+.booking-info-header {
+  margin-bottom: 65px;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.booking-info-brand {
+  margin-bottom: 8px;
+  color: #e0ac29;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
+
+.booking-info-header h1 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: 400;
+}
+
+.booking-info-header p {
+  margin: 0;
+  color: #aaa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Section headings */
+
+.booking-section-title {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin-bottom: 15px;
+}
+
+.booking-section-title h2 {
+  margin: 0;
+  color: #e0ac29;
+  font-size: 24px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.booking-section-title span {
+  flex: 1;
+  height: 1px;
+  background: #8c6918;
+}
+
+.booking-section-intro {
+  margin: 0 0 22px;
+  color: #aaa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Booking steps */
+
+.booking-steps-section {
+  margin-bottom: 65px;
+}
+
+.booking-steps-list {
+  padding: 0 0 0 10px;
+}
+
+.booking-step {
+  display: grid;
+  grid-template-columns: 55px 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 17px;
+  min-height: 100px;
+}
+
+.booking-step-number {
+  color: #e0ac29;
+  font-size: 27px;
+  font-weight: 600;
+  text-align: center;
+  transition: color 0.3s ease;
+}
+
+.booking-step-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  border: 1px solid #34302a;
+  border-radius: 10px;
+  background: #0d0c0a;
+  color: #e0ac29;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.booking-step-icon svg {
+  transition: transform 0.3s ease;
+}
+
+.booking-step:hover .booking-step-icon {
+  transform: translateY(-3px);
+  border-color: #e0ac29;
+  background: #17130b;
+  box-shadow: 0 4px 14px rgba(224, 172, 41, 0.12);
+}
+
+.booking-step:hover .booking-step-icon svg {
+  transform: scale(1.08);
+}
+
+.booking-step:hover .booking-step-number {
+  color: #fff;
+}
+
+.booking-step-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100px;
+  padding: 16px 0;
+  border-bottom: 1px solid #302d28;
+}
+
+.booking-step:last-child .booking-step-content {
+  border-bottom: none;
+}
+
+.booking-step-content h3 {
+  margin: 0 0 5px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.booking-step-content p {
+  max-width: 780px;
+  margin: 0;
+  color: #aaa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Payment options - separate section */
+
+.booking-payment-section {
+  margin-bottom: 60px;
+}
+
+.booking-payment-item,
+.booking-good-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin: 0 0 22px;
+  padding: 4px 0;
+}
+
+.booking-payment-item svg,
+.booking-good-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #e0ac29;
+}
+
+.booking-payment-item h3,
+.booking-good-item h3 {
+  margin: 0 0 5px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.booking-payment-item p,
+.booking-good-item p {
+  max-width: 850px;
+  margin: 0;
+  color: #aaa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Good to know - underneath payment options */
+
+.booking-good-section {
+  margin-bottom: 60px;
+}
+
+.booking-good-item {
+  margin-bottom: 19px;
+}
+
+/* Help section */
+
+.booking-help {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin-top: 0;
+  padding: 22px 25px;
+  border: 1px solid rgba(146, 13, 13, 0.45);
+  border-radius: 6px;
+  background: linear-gradient(
+    100deg,
+    rgba(110, 12, 12, 0.20),
+    rgba(75, 8, 8, 0.09)
+  );
+}
+
+.booking-help-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #e0ac29;
+}
+
+.booking-help-text {
+  flex: 1;
+}
+
+.booking-help-text h3 {
+  margin: 0 0 4px;
+  color: #e0ac29;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.booking-help-text p {
+  margin: 0;
+  color: #aaa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.booking-help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 15px;
+  border: 1px solid #8c6918;
+  border-radius: 4px;
+  color: #e0ac29;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.booking-help-link:hover {
+  background: rgba(224, 172, 41, 0.1);
+  color: #fff;
+}
+
+
+/* Mobile responsive layout */
+
+@media (max-width: 700px) {
+  .booking-info-page {
+    padding: 28px 16px 45px;
+    overflow-x: hidden;
+  }
+
+  .booking-info-container {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Header */
+
+  .booking-info-header {
+    margin-bottom: 42px;
+    padding: 0 5px;
+  }
+
+  .booking-info-brand {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+  }
+
+  .booking-info-header h1 {
+    font-size: 30px;
+  }
+
+  .booking-info-header p {
+    max-width: 340px;
+    margin: 0 auto;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  /* Section headings */
+
+  .booking-section-title {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .booking-section-title h2 {
+    font-size: 19px;
+    white-space: normal;
+  }
+
+  .booking-section-title span {
+    min-width: 15px;
+  }
+
+  .booking-section-intro {
+    margin-bottom: 17px;
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  /* Booking steps */
+
+  .booking-steps-section {
+    margin-bottom: 42px;
+  }
+
+  .booking-steps-list {
+    padding-left: 0;
+  }
+
+  .booking-step {
+    grid-template-columns: 25px 43px minmax(0, 1fr);
+    gap: 10px;
+    min-height: 85px;
+  }
+
+  .booking-step-number {
+    font-size: 19px;
+  }
+
+  .booking-step-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 7px;
+  }
+
+  .booking-step-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .booking-step-content {
+    min-width: 0;
+    min-height: 85px;
+    padding: 12px 0;
+  }
+
+  .booking-step-content h3 {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .booking-step-content p {
+    font-size: 11px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  /* Payment and Good to Know */
+
+  .booking-payment-section,
+  .booking-good-section {
+    margin-bottom: 38px;
+  }
+
+  .booking-payment-item,
+  .booking-good-item {
+    gap: 12px;
+    margin-bottom: 17px;
+  }
+
+  .booking-payment-item svg,
+  .booking-good-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .booking-payment-item h3,
+  .booking-good-item h3 {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .booking-payment-item p,
+  .booking-good-item p {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  /* Help section */
+
+  .booking-help {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    padding: 17px;
+    margin-top: 0;
+  }
+
+  .booking-help-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .booking-help-text {
+    min-width: 0;
+  }
+
+  .booking-help-text h3 {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .booking-help-text p {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .booking-help-link {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+/* Very small phones */
+
+@media (max-width: 380px) {
+  .booking-info-page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .booking-step {
+    grid-template-columns: 21px 38px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .booking-step-icon {
+    width: 37px;
+    height: 37px;
+  }
+
+  .booking-step-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .booking-step-content h3 {
+    font-size: 13px;
+  }
+
+  .booking-step-content p {
+    font-size: 10px;
+  }
+}
+
+/* Fix mobile page width */
+
+.booking-info-page,
+.booking-info-page * {
+  box-sizing: border-box;
+}
+
+.booking-info-page {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.booking-info-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+@media (max-width: 700px) {
+  .booking-info-page {
+    width: 100%;
+    padding: 28px 16px 45px;
+    overflow-x: clip;
+  }
+
+  .booking-info-container {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .booking-info-header,
+  .booking-steps-section,
+  .booking-payment-section,
+  .booking-good-section,
+  .booking-help {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .booking-info-header p,
+  .booking-section-intro,
+  .booking-step-content,
+  .booking-step-content p,
+  .booking-payment-item > div,
+  .booking-good-item > div,
+  .booking-help-text {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-step {
+    width: 100%;
+    grid-template-columns: 25px 43px minmax(0, 1fr);
+  }
+
+  .booking-section-title {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .booking-help {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+}

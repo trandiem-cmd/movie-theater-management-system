@@ -39,7 +39,12 @@ export async function getAdminBookings(req, res) {
                AND p.payment_method = 'at_counter'
                AND p.payment_status = 'pending'
            )
-          THEN 'cancelled'
+                   THEN 'cancelled'
+
+          WHEN b.status IN ('pending', 'confirmed')
+           AND s.end_time <= NOW()
+          THEN 'showtime_over'
+
           ELSE b.status
         END AS booking_status,
 

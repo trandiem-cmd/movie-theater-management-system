@@ -443,6 +443,17 @@
   white-space: nowrap;
 }
 
+/* Give booking and payment status columns enough space */
+.booking-table th:nth-child(7),
+.booking-table td:nth-child(7) {
+  width: 160px;
+}
+
+.booking-table th:nth-child(8),
+.booking-table td:nth-child(8) {
+  width: 110px;
+}
+
 .booking-status.confirmed,
 .booking-status.paid,
 .booking-status.success {
@@ -759,4 +770,87 @@
 .booking-table th:last-child {
   z-index: 3;
   background: #17130a;
+}
+
+
+@media (max-width: 650px) {
+  .booking-management .booking-header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .booking-management .booking-header-actions .booking-create-button,
+  .booking-management .booking-header-actions .booking-refresh-button {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    gap: 6px;
+  }
+
+  .booking-management .booking-header-actions svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+}
+
+
+.booking-status {
+  border-radius: 5px !important;
+}
+
+/* Prevent booking table columns from collapsing on mobile */
+.booking-table-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.booking-table {
+  width: 100%;
+  min-width: 900px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.booking-table th,
+.booking-table td {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+@media (max-width: 650px) {
+  .booking-management {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .booking-table-container {
+    overflow-x: auto;
+  }
+}
+
+
+/* Cancelled booking label in Actions column */
+.booking-cancelled-label {
+  display: inline-block;
+  padding: 9px 15px;
+  border: 1px solid #666;
+  border-radius: 5px;
+  background: #292929;
+  color: #bdbdbd;
+  font-size: 11px;
+  white-space: nowrap;
 }

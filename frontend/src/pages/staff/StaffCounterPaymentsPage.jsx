@@ -421,6 +421,16 @@ function StaffCounterPaymentsPage() {
       {/* Date filters */}
       <div className="staff-reservation-date-filter">
         <button
+  type="button"
+  className={dateFilter === "all" ? "active" : ""}
+  onClick={() => {
+    setDateFilter("all");
+    setCurrentPage(1);
+  }}
+>
+  ALL
+</button>
+        <button
           type="button"
           className={dateFilter === "90days" ? "active" : ""}
           onClick={() => {

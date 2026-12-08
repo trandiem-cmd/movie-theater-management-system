@@ -412,3 +412,19 @@
     font-size: 12px;
   }
 }
+
+/* Users page: make sidebar fill the available page height */
+.user-management-page .admin-layout {
+  min-height: 100vh;
+  align-items: stretch;
+}
+
+.user-management-page .admin-sidebar {
+  min-height: 100vh;
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+.user-management-page .admin-sidebar .logout-button {
+  margin-top: auto;
+}

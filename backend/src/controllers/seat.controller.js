@@ -745,18 +745,7 @@ export async function addWheelchairSpace(req, res) {
       return sendError(res, 404, "Room not found");
     }
 
-    const capacity = Number(roomResult.rows[0].capacity);
-    const wheelchairLimit =
-      capacity === 100 ? 2 : capacity === 200 ? 4 : null;
-
-    if (wheelchairLimit === null) {
-      await client.query("ROLLBACK");
-      return sendError(
-        res,
-        400,
-        "Wheelchair layout supports 100 or 200 seat rooms"
-      );
-    }
+   const capacity = Number(roomResult.rows[0].capacity);
 
     const existing = await client.query(
       `SELECT wheelchair_space_id
@@ -774,28 +763,7 @@ export async function addWheelchairSpace(req, res) {
         "Wheelchair space already exists"
       );
     }
-
-    // Inactive spaces also count towards the limit.
-    const wheelchairCountResult = await client.query(
-      `SELECT COUNT(*) AS total
-       FROM wheelchair_spaces
-       WHERE room_id = $1`,
-      [roomId]
-    );
-
-    if (
-      Number(wheelchairCountResult.rows[0].total) >=
-      wheelchairLimit
-    ) {
-      await client.query("ROLLBACK");
-
-      return sendError(
-        res,
-        409,
-        `This room supports a maximum of ${wheelchairLimit} wheelchair spaces`
-      );
-    }
-
+// Allow additional wheelchair spaces without a fixed maximum.
     const result = await client.query(
       `INSERT INTO wheelchair_spaces
          (room_id, space_number, status)
@@ -872,7 +840,8 @@ export async function generateSeatLayout(req, res) {
       );
     }
 
-    const wheelchairCount = capacity === 100 ? 2 : 4;
+    // Generate 10 wheelchair spaces by default for both auditorium sizes.
+const wheelchairCount = 10;
 
     const existingSpacesResult = await client.query(
       `SELECT space_number
@@ -883,19 +852,11 @@ export async function generateSeatLayout(req, res) {
 
     const existingSpaces = existingSpacesResult.rows;
 
-    // Do not allow more wheelchair spaces than the room limit.
-    if (existingSpaces.length > wheelchairCount) {
-      await client.query("ROLLBACK");
-
-      return sendError(
-        res,
-        409,
-        `This room supports a maximum of ${wheelchairCount} wheelchair spaces`
-      );
-    }
-
-    // Keep existing wheelchair spaces, including inactive ones.
-    const finalWheelchairCount = wheelchairCount;
+    // Keep all existing wheelchair spaces, including inactive ones.
+const finalWheelchairCount = Math.max(
+  wheelchairCount,
+  existingSpaces.length
+);
     const regularCount = capacity;
 
     const expectedSeats = [];

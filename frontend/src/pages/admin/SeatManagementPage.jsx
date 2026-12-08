@@ -233,10 +233,19 @@ function SeatManagementPage() {
   }
 
   function openWheelchairForm() {
-    closeForms();
-    setAddWheelchairError("");
-    setShowAddWheelchair(true);
-  }
+  closeForms();
+  setAddWheelchairError("");
+
+  // Automatically select the next wheelchair space number.
+  const nextNumber =
+    Math.max(
+      0,
+      ...wheelchairSpaces.map((space) => Number(space.spaceNumber))
+    ) + 1;
+
+  setNewWheelchairNumber(String(nextNumber));
+  setShowAddWheelchair(true);
+}
 
   function toggleDeleteRowForm() {
     const shouldOpen = !showDeleteRow;

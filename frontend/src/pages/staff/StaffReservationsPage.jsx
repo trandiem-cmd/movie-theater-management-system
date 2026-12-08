@@ -200,6 +200,9 @@ function StaffReservationsPage() {
     if (dateRange.end && reservationDate > dateRange.end) {
       return false;
     }
+    if (dateFilter === "all") {
+  return true;
+}
 
     return true;
   });
@@ -364,6 +367,16 @@ function StaffReservationsPage() {
 
       {/* Date filters - first row, matching Booking Management */}
       <div className="staff-reservation-date-filter">
+        <button
+  type="button"
+  className={dateFilter === "all" ? "active" : ""}
+  onClick={() => {
+    setDateFilter("all");
+    setCurrentPage(1);
+  }}
+>
+  ALL
+</button>
         <button
           type="button"
           className={dateFilter === "90days" ? "active" : ""}

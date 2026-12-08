@@ -895,12 +895,32 @@
   }
 }
 
+
 @media (max-width: 650px) {
-   .seat-admin-layout > .admin-sidebar {
-    margin-top: 0;
-  }
   .seat-admin-layout {
-    flex-direction: column;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    box-sizing: border-box;
+  }
+
+  .seat-admin-layout > .admin-sidebar {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+
+  .seat-admin-content {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    padding: 20px 10px;
+    box-sizing: border-box;
   }
 
   .seat-admin-row-seats {
