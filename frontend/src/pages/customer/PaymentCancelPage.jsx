@@ -8,7 +8,7 @@ function PaymentCancelPage() {
 
   return (
     <main className="payment-result payment-cancel-page">
-      <h1>Payment Cancelled</h1>
+      <h1>Payment Not Completed</h1>
 
       <p>
         Your payment was not completed.

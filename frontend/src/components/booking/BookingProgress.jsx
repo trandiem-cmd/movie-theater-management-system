@@ -3,7 +3,7 @@ import "./BookingProgress.css";
 const steps = [
   "Seats",
   "Sign in / Guest",
-  "Tickets",
+  "Tickets type",
   "Review",
   "Payment",
 ];

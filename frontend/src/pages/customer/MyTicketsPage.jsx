@@ -272,9 +272,9 @@ function MyTicketsPage() {
 
                   <p>
                     <strong>Total amount:</strong>{" "}
-                    €{Number(
+                    {Number(
                       booking.total_amount
-                    ).toFixed(2)}
+                    ).toFixed(2)} €
                   </p>
 
                   <p>

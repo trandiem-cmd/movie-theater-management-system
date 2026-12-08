@@ -201,7 +201,7 @@ function TicketSelection({
   return (
     <section className="ticket-selection">
       <div className="ticket-selection-main">
-        <h2>Select your tickets</h2>
+        <h2>Select your tickets type</h2>
 
         <div className="reservation-countdown">
           Reservation time remaining:{" "}
