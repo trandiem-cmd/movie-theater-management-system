@@ -443,17 +443,6 @@
   white-space: nowrap;
 }
 
-/* Give booking and payment status columns enough space */
-.booking-table th:nth-child(7),
-.booking-table td:nth-child(7) {
-  width: 160px;
-}
-
-.booking-table th:nth-child(8),
-.booking-table td:nth-child(8) {
-  width: 110px;
-}
-
 .booking-status.confirmed,
 .booking-status.paid,
 .booking-status.success {
@@ -467,6 +456,17 @@
   border-color: #75601f;
   background: #28200b;
   color: #e4c45c;
+}
+
+/* Give booking and payment status columns enough space */
+.booking-table th:nth-child(7),
+.booking-table td:nth-child(7) {
+  width: 160px;
+}
+
+.booking-table th:nth-child(8),
+.booking-table td:nth-child(8) {
+  width: 110px;
 }
 
 .booking-status.cancelled,
@@ -771,8 +771,6 @@
   z-index: 3;
   background: #17130a;
 }
-
-
 @media (max-width: 650px) {
   .booking-management .booking-header-actions {
     display: flex !important;
@@ -802,12 +800,6 @@
     flex-shrink: 0;
   }
 }
-
-
-.booking-status {
-  border-radius: 5px !important;
-}
-
 /* Prevent booking table columns from collapsing on mobile */
 .booking-table-container {
   width: 100%;
@@ -842,15 +834,6 @@
   }
 }
 
-
-/* Cancelled booking label in Actions column */
-.booking-cancelled-label {
-  display: inline-block;
-  padding: 9px 15px;
-  border: 1px solid #666;
-  border-radius: 5px;
-  background: #292929;
-  color: #bdbdbd;
-  font-size: 11px;
-  white-space: nowrap;
+.booking-status {
+  border-radius: 5px !important;
 }

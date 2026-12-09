@@ -97,31 +97,24 @@ function StaffBookingsPage() {
     getPreviousMonth(2),
   ];
 
- const loadBookings = useCallback(async (showLoader = true) => {
-  try {
-    if (showLoader) setLoading(true);
-    setError("");
+  const loadBookings = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    const response = await getStaffBookings();
+     const response = await getStaffBookings();
     setBookings(response.data || []);
     setLastUpdated(new Date());
-  } catch (err) {
-    setError(err.message || "Failed to load bookings.");
-  } finally {
-    if (showLoader) setLoading(false);
-  }
-}, []);
+    } catch (err) {
+      setError(err.message || "Failed to load bookings.");
+    } finally {
+      setLoading(false);
+    }
+    }, []);
 
-useEffect(() => {
-  loadBookings();
-
-  // Automatically refresh bookings every 60 seconds to update finished showtime statuses.
-  const intervalId = setInterval(() => {
-    loadBookings(false);
-  }, 60 * 1000);
-
-  return () => clearInterval(intervalId);
-}, [loadBookings]);
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
 
   function handleCancelBooking(booking) {
   setBookingToCancel(booking);
@@ -146,11 +139,10 @@ async function confirmCancelBooking() {
   // First filter by the showtime date.
   const dateFilteredBookings = bookings.filter((booking) => {
     const showtimeDate = getHelsinkiDateKey(booking.start_time);
-if (!showtimeDate) return false;
 
-if (dateFilter === "all") return true;
+    if (!showtimeDate) return false;
 
-if (dateFilter === "90days") {
+    if (dateFilter === "90days") {
       return showtimeDate >= past90DaysStart && showtimeDate <= today;
     }
 
@@ -277,13 +269,6 @@ if (dateFilter === "90days") {
       currency: "EUR",
     }).format(Number(amount || 0));
   }
-  function formatBookingStatus(status) {
-  if (String(status || "").toLowerCase() === "showtime_over") {
-    return "Showtime Over";
-  }
-
-  return status || "—";
-}
 
   function getCustomerName(booking) {
     return (
@@ -354,15 +339,6 @@ if (dateFilter === "90days") {
 
         {/* Date filters */}
         <section className="staff-bookings-date-filter">
-          <button
-  type="button"
-  className={`staff-bookings-date-button ${
-    dateFilter === "all" ? "active" : ""
-  }`}
-  onClick={() => selectDateFilter("all")}
->
-  All
-</button>
           <button
             type="button"
             className={`staff-bookings-date-button ${
@@ -455,7 +431,6 @@ if (dateFilter === "90days") {
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
             <option value="confirmed">Confirmed</option>
-            <option value="showtime_over">Showtime Over</option>
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
@@ -530,7 +505,7 @@ if (dateFilter === "90days") {
                             booking.booking_status || ""
                           ).toLowerCase()}`}
                         >
-                        {formatBookingStatus(booking.booking_status)}
+                          {booking.booking_status || "—"}
                         </span>
                       </td>
 
@@ -547,9 +522,9 @@ if (dateFilter === "90days") {
                      <td>{booking.ticket_count ?? 0}</td>
 
 <td>
-  {["pending", "confirmed", "showtime_over"].includes(
-  String(booking.booking_status || "").toLowerCase()
-) ? (
+  {["pending", "confirmed"].includes(
+    String(booking.booking_status || "").toLowerCase()
+  ) ? (
     <button
       type="button"
       className="staff-booking-cancel-button"
@@ -561,14 +536,9 @@ if (dateFilter === "90days") {
         ? "Cancelling..."
         : "Cancel"}
     </button>
- ) : String(booking.booking_status || "").toLowerCase() ===
-  "cancelled" ? (
-  <span className="staff-bookings-cancelled-label">
-    Cancelled
-  </span>
-) : (
-  "—"
-)}
+  ) : (
+    "—"
+  )}
 </td>
                     </tr>
                   ))

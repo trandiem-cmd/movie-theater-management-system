@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, Search, CalendarDays, Plus, Ticket, XCircle } from "lucide-react";
 
 import AdminSidebar from "./adminSidebar";
@@ -95,32 +95,23 @@ function BookingManagementPage() {
     getPreviousMonth(2),
   ];
 
-  const loadBookings = useCallback(async (showLoader = true) => {
-  try {
-    if (showLoader) setLoading(true);
-    setError("");
+  async function loadBookings() {
+    try {
+      setLoading(true);
+      setError("");
 
-    const response = await getAdminBookings();
-    setBookings(response.data || []);
-    setLastUpdated(new Date());
-  } catch (err) {
-    setError(err.message || "Failed to load bookings.");
-  } finally {
-    if (showLoader) setLoading(false);
+      const response = await getAdminBookings();
+      setBookings(response.data || []);
+      setLastUpdated(new Date());
+    } catch (err) {
+      setError(err.message || "Failed to load bookings.");
+    } finally {
+      setLoading(false);
+    }
   }
-}, []);
-
-useEffect(() => {
-  loadBookings();
-
-  // Automatically refresh bookings every 60 seconds to update finished showtime statuses.
-  const intervalId = setInterval(() => {
-    loadBookings(false);
-  }, 60 * 1000);
-
-  return () => clearInterval(intervalId);
-}, [loadBookings]);
-  
+    useEffect(() => {
+    loadBookings();
+  }, []);
    function handleCancelBooking(booking) {
   setBookingToCancel(booking);
 }
@@ -278,14 +269,6 @@ async function confirmCancelBooking() {
     }).format(Number(amount || 0));
   }
 
-  function formatBookingStatus(status) {
-  if (String(status || "").toLowerCase() === "showtime_over") {
-    return "Showtime Over";
-  }
-
-  return status || "—";
-}
-
   function getCustomerName(booking) {
     return (
       booking.customer_name ||
@@ -295,8 +278,7 @@ async function confirmCancelBooking() {
     );
   }
 
- return (
-  <div className="admin-page">
+  return (
     <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={logout} />
@@ -460,7 +442,6 @@ async function confirmCancelBooking() {
               <option value="all">All statuses</option>
               <option value="pending">Pending</option>
               <option value="confirmed">Confirmed</option>
-              <option value="showtime_over">Showtime Over</option>
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
@@ -533,7 +514,7 @@ async function confirmCancelBooking() {
                               booking.booking_status || ""
                             ).toLowerCase()}`}
                           >
-                            {formatBookingStatus(booking.booking_status)}
+                            {booking.booking_status || "—"}
                           </span>
                         </td>
 
@@ -548,7 +529,6 @@ async function confirmCancelBooking() {
                         </td>
 
                         <td>{booking.ticket_count ?? 0}</td>
-
 
 <td>
   {["pending", "confirmed"].includes(
@@ -565,16 +545,10 @@ async function confirmCancelBooking() {
         ? "Cancelling..."
         : "Cancel"}
     </button>
-  ) : String(booking.booking_status || "").toLowerCase() ===
-    "cancelled" ? (
-    <span className="booking-cancelled-label">
-      Cancelled
-    </span>
   ) : (
     "—"
   )}
 </td>
-
                       </tr>
                     ))
                   )}
@@ -670,7 +644,6 @@ async function confirmCancelBooking() {
         </main>
       </div>
     </div>
-  </div>
   );
 }
 
