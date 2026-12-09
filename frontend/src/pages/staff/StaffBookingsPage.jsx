@@ -143,8 +143,8 @@ async function confirmCancelBooking() {
     if (!showtimeDate) return false;
 
     if (dateFilter === "90days") {
-      return showtimeDate >= past90DaysStart && showtimeDate <= today;
-    }
+  return showtimeDate >= past90DaysStart;
+}
 
     const selectedMonth = monthOptions.find(
       (month) => month.value === dateFilter
@@ -340,6 +340,15 @@ async function confirmCancelBooking() {
         {/* Date filters */}
         <section className="staff-bookings-date-filter">
           <button
+  type="button"
+  className={`staff-bookings-date-button ${
+    dateFilter === "all" ? "active" : ""
+  }`}
+  onClick={() => selectDateFilter("all")}
+>
+  ALL
+</button>
+          <button
             type="button"
             className={`staff-bookings-date-button ${
               dateFilter === "90days" ? "active" : ""
@@ -348,6 +357,7 @@ async function confirmCancelBooking() {
           >
             Past 90 Days
           </button>
+
 
           {monthOptions.map((month) => (
             <button
@@ -522,9 +532,8 @@ async function confirmCancelBooking() {
                      <td>{booking.ticket_count ?? 0}</td>
 
 <td>
-  {["pending", "confirmed"].includes(
-    String(booking.booking_status || "").toLowerCase()
-  ) ? (
+  {String(booking.booking_status || "").toLowerCase() === "pending" &&
+  String(booking.booking_payment_status || "").toLowerCase() === "unpaid" ? (
     <button
       type="button"
       className="staff-booking-cancel-button"

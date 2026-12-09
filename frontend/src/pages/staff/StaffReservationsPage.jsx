@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  CalendarDays,
   CalendarClock,
   Search,
   Eye,
@@ -114,6 +115,37 @@ function StaffReservationsPage() {
   const [dateFilter, setDateFilter] = useState("90days");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
+
+  const monthOptions = [
+  {
+    value: "previousMonth",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 1,
+        1
+      )
+    ),
+  },
+  {
+    value: "twoMonthsAgo",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 2,
+        1
+      )
+    ),
+  },
+];
 
   const [selectedId, setSelectedId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -396,7 +428,7 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Previous Month
+         {monthOptions[0].label}
         </button>
 
         <button
@@ -407,7 +439,7 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Two Months Ago
+          {monthOptions[1].label}
         </button>
 
         <button
@@ -418,7 +450,8 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Custom Date
+         <CalendarDays size={18} />
+Customize date
         </button>
       </div>
 

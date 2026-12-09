@@ -20,9 +20,15 @@ import { NavLink } from "react-router-dom";
 import "./adminSidebar.css";
 
 function AdminSidebar({ onLogout, isOpen, onToggle }) {
-  const [internalOpen, setInternalOpen] = useState(
-    typeof window !== "undefined" ? window.innerWidth > 700 : true
-  );
+ const [internalOpen, setInternalOpen] = useState(() => {
+  if (typeof window === "undefined") return true;
+
+  const savedState = sessionStorage.getItem("adminSidebarOpen");
+
+  return savedState !== null
+    ? savedState === "true"
+    : window.innerWidth > 700;
+});
 
   const isControlled = typeof isOpen === "boolean";
   const sidebarOpen = isControlled ? isOpen : internalOpen;
@@ -31,7 +37,11 @@ function AdminSidebar({ onLogout, isOpen, onToggle }) {
     if (isControlled) {
       onToggle?.();
     } else {
-      setInternalOpen((previous) => !previous);
+     setInternalOpen((previous) => {
+  const nextState = !previous;
+  sessionStorage.setItem("adminSidebarOpen", String(nextState));
+  return nextState;
+});
     }
   }
 

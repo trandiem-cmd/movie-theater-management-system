@@ -69,11 +69,12 @@
   }
 
   .staff-main-content {
-    flex: 1 1 0;
-    width: 0;
-    min-width: 0;
-    padding: 20px 12px;
-    overflow-x: auto;
-  }
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: calc(100% - 60px);
+  padding: 20px 10px;
+  overflow-x: auto;
+}
 }
 

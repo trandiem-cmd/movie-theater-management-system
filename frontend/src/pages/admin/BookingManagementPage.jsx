@@ -279,6 +279,7 @@ async function confirmCancelBooking() {
   }
 
   return (
+  <div className="admin-page">
     <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={logout} />
@@ -531,9 +532,8 @@ async function confirmCancelBooking() {
                         <td>{booking.ticket_count ?? 0}</td>
 
 <td>
-  {["pending", "confirmed"].includes(
-    String(booking.booking_status || "").toLowerCase()
-  ) ? (
+  {String(booking.booking_status || "").toLowerCase() === "pending" &&
+ String(booking.booking_payment_status || "").toLowerCase() === "unpaid" ? (
     <button
       type="button"
       className="booking-cancel-button"
@@ -642,6 +642,7 @@ async function confirmCancelBooking() {
             />
           )}
         </main>
+        </div>
       </div>
     </div>
   );

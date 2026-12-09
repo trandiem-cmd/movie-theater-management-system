@@ -94,7 +94,6 @@ function DashboardPage() {
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -285,11 +284,7 @@ function DashboardPage() {
     <div className="admin-dashboard-page">
       <div className="admin-dashboard-layout">
 
-        <AdminSidebar
-          onLogout={handleLogout}
-          isOpen={isSidebarOpen}
-          onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
-        />
+      <AdminSidebar onLogout={handleLogout} />
 
         <main className="admin-dashboard-content">
           <div className="dashboard-heading">

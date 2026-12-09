@@ -158,41 +158,39 @@
 }
 
 /* Date filters */
-
 .staff-bookings-date-filter {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 20px;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
+  margin-bottom: 18px;
 }
 
 .staff-bookings-date-filter button {
-  min-height: 38px;
-  padding: 8px 16px;
-  background: linear-gradient(#171717, #080808);
-  border: 1px solid #a98200;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid #80631a;
   border-radius: 6px;
-  color: #d6a32c;
-  font-family: inherit;
+  background: transparent;
+  color: #e0c36b;
   font-size: 13px;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .staff-bookings-date-filter button:hover {
-  background: #332800;
+  background: #28200c;
 }
 
 .staff-bookings-date-filter button.active {
-  background: #d6a32c;
-  border-color: #d6a32c;
+  border-color: #d6ad35;
+  background: #d6ad35;
   color: #080808;
-  font-weight: 600;
+  font-weight: bold;
 }
 
 /* Custom date inputs */
@@ -330,7 +328,7 @@
 
 /* Bookings table */
 
-.staff-bookings-table-wrapper {
+.staff-bookings-table-container {
   width: 100%;
   min-width: 0;
   overflow-x: auto;
@@ -502,15 +500,17 @@
 .staff-booking-cancel-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 4px;
+  padding: 5px 10px;
   border: 1px solid #a83232;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   color: #e57373;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: normal;
   cursor: pointer;
 }
-
 .staff-booking-cancel-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
