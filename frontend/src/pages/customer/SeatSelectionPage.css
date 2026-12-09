@@ -106,19 +106,18 @@
 .seat-map-with-legend {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 45px;
+  justify-content: center;
+  gap: 24px;
   width: 100%;
-  padding-left: 65px;
+  padding-left: 0;
 }
 
 .seat-map-with-legend .seat-legend {
   margin-top: 170px;
-  margin-left: 30px;
+  margin-left: 0;
   flex-shrink: 0;
-  transform: translateX(-40px);
+  transform: none;
 }
-
 /* Booking summary */
 .seat-details-section {
   width: 100%;
