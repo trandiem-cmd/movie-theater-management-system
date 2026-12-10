@@ -55,9 +55,10 @@ function SeatSelectionPage() {
     }
   }, [currentStep, showtimeId, seatsLoading]);
 
-  const formattedShowtime = showtime
-    ? {
-        cinema: showtime.theater_name,
+const formattedShowtime = showtime
+  ? {
+      showtimeId: showtime.showtime_id,
+      cinema: showtime.theater_name,
         auditorium: showtime.room_name,
         location: showtime.city,
         date: new Date(showtime.start_time).toLocaleDateString("en-GB", {

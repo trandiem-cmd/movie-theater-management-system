@@ -20,6 +20,7 @@ export async function getMyTickets(req, res) {
         t.ticket_id,
         t.ticket_code,
         a.ticket_type,
+        a.applied_policies,
         t.created_at AS issued_at,
         m.movie_id,
         m.title AS movie_title,
