@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import AdminSidebar from "./adminSidebar";
 import "./AddShowtimePage.css";
 
-const API_BASE = "/api/admin";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE = `${BASE_URL}/admin`;
 
 const emptyForm = {
   city: "",
