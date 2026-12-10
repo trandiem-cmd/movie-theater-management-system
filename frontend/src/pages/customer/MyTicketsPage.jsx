@@ -60,6 +60,14 @@ function MyTicketsPage() {
           pendingBookingData.bookings ?? [];
 
         const myTickets = ticketData.tickets ?? [];
+        console.log("My tickets:", myTickets);
+console.log(
+  "Applied policies:",
+  myTickets.map((ticket) => ({
+    ticket_id: ticket.ticket_id,
+    applied_policies: ticket.applied_policies,
+  }))
+);
         const ticketHistory = historyData.tickets ?? [];
         const loyaltyProgress = loyaltyData.loyalty ?? null;
 
@@ -342,7 +350,14 @@ function MyTicketsPage() {
               >
                 <div className="ticket-info">
                   <h3>{ticket.movie_title}</h3>
-
+                    {Array.isArray(ticket.applied_policies) &&
+                      ticket.applied_policies.some(
+                        (policy) => policy.type === "loyalty_discount"
+                      ) && (
+                        <p className="loyalty-reward-badge">
+                          🎉 10th ticket reward – 50% off!
+                        </p>
+                      )}
                   <p>
                     <strong>Ticket code:</strong>
                     <br />
@@ -512,6 +527,18 @@ function MyTicketsPage() {
             <p>
               Every 10th qualifying ticket receives 50% off.
             </p>
+            {tickets.some(
+              (ticket) =>
+                Array.isArray(ticket.applied_policies) &&
+                ticket.applied_policies.some(
+                  (policy) => policy.type === "loyalty_discount"
+                )
+            ) && (
+              <p className="loyalty-reward-message">
+                🎉 Congratulations! You received a 50% loyalty
+                discount on your 10th qualifying ticket.
+              </p>
+            )}
           </>
         )}
       </section>

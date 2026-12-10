@@ -295,6 +295,8 @@ export async function updateSeat(req, res) {
   }
 }
 
+
+
 // GET /api/showtimes/:id/seats
 export async function getShowtimeSeats(req, res) {
   const showtimeId = Number(req.params.id);
@@ -317,59 +319,61 @@ export async function getShowtimeSeats(req, res) {
 
     const roomId = showtimeResult.rows[0].room_id;
 
-    const seatsResult = await pool.query(
-      `SELECT
-         s.seat_id AS "seatId",
-         s.row_number AS "rowNumber",
-         s.seat_number AS "seatNumber",
-         s.display_order AS "displayOrder",
-         CASE
-           WHEN s.status = 'inactive' THEN 'unavailable'
-           WHEN a.status = 'booked' THEN 'booked'
-           WHEN a.status = 'held'
-             AND a.expires_at > NOW()
-             AND r.status = 'active'
-             AND r.expires_at > NOW()
-             THEN 'held'
-           ELSE 'available'
-         END AS status
-       FROM seats s
-       LEFT JOIN showtime_seat_allocations a
-         ON a.seat_id = s.seat_id
-        AND a.showtime_id = $1
-        AND a.status IN ('held', 'booked')
-       LEFT JOIN reservations r
-         ON r.reservation_id = a.reservation_id
-       WHERE s.room_id = $2
-       ORDER BY s.row_number, s.display_order`,
-      [showtimeId, roomId]
-    );
-
-    const wheelchairResult = await pool.query(
-      `SELECT
-         w.wheelchair_space_id AS "wheelchairSpaceId",
-         w.space_number AS "spaceNumber",
-         CASE
-           WHEN w.status = 'inactive' THEN 'unavailable'
-           WHEN a.status = 'booked' THEN 'booked'
-           WHEN a.status = 'held'
-             AND a.expires_at > NOW()
-             AND r.status = 'active'
-             AND r.expires_at > NOW()
-             THEN 'held'
-           ELSE 'available'
-         END AS status
-       FROM wheelchair_spaces w
-       LEFT JOIN showtime_seat_allocations a
-         ON a.wheelchair_space_id = w.wheelchair_space_id
+   const [seatsResult, wheelchairResult] = await Promise.all([
+  pool.query(
+    `SELECT
+       s.seat_id AS "seatId",
+       s.row_number AS "rowNumber",
+       s.seat_number AS "seatNumber",
+       s.display_order AS "displayOrder",
+       CASE
+         WHEN s.status = 'inactive' THEN 'unavailable'
+         WHEN a.status = 'booked' THEN 'booked'
+         WHEN a.status = 'held'
+           AND a.expires_at > NOW()
+           AND r.status = 'active'
+           AND r.expires_at > NOW()
+           THEN 'held'
+         ELSE 'available'
+       END AS status
+     FROM seats s
+     LEFT JOIN showtime_seat_allocations a
+       ON a.seat_id = s.seat_id
       AND a.showtime_id = $1
       AND a.status IN ('held', 'booked')
-       LEFT JOIN reservations r
-         ON r.reservation_id = a.reservation_id
-       WHERE w.room_id = $2
-       ORDER BY w.space_number`,
-      [showtimeId, roomId]
-    );
+     LEFT JOIN reservations r
+       ON r.reservation_id = a.reservation_id
+     WHERE s.room_id = $2
+     ORDER BY s.row_number, s.display_order`,
+    [showtimeId, roomId]
+  ),
+
+  pool.query(
+    `SELECT
+       w.wheelchair_space_id AS "wheelchairSpaceId",
+       w.space_number AS "spaceNumber",
+       CASE
+         WHEN w.status = 'inactive' THEN 'unavailable'
+         WHEN a.status = 'booked' THEN 'booked'
+         WHEN a.status = 'held'
+           AND a.expires_at > NOW()
+           AND r.status = 'active'
+           AND r.expires_at > NOW()
+           THEN 'held'
+         ELSE 'available'
+       END AS status
+     FROM wheelchair_spaces w
+     LEFT JOIN showtime_seat_allocations a
+       ON a.wheelchair_space_id = w.wheelchair_space_id
+      AND a.showtime_id = $1
+      AND a.status IN ('held', 'booked')
+     LEFT JOIN reservations r
+       ON r.reservation_id = a.reservation_id
+     WHERE w.room_id = $2
+     ORDER BY w.space_number`,
+    [showtimeId, roomId]
+  ),
+]);
 
     return res.status(200).json({
       success: true,
@@ -745,18 +749,7 @@ export async function addWheelchairSpace(req, res) {
       return sendError(res, 404, "Room not found");
     }
 
-    const capacity = Number(roomResult.rows[0].capacity);
-    const wheelchairLimit =
-      capacity === 100 ? 2 : capacity === 200 ? 4 : null;
-
-    if (wheelchairLimit === null) {
-      await client.query("ROLLBACK");
-      return sendError(
-        res,
-        400,
-        "Wheelchair layout supports 100 or 200 seat rooms"
-      );
-    }
+   const capacity = Number(roomResult.rows[0].capacity);
 
     const existing = await client.query(
       `SELECT wheelchair_space_id
@@ -774,28 +767,7 @@ export async function addWheelchairSpace(req, res) {
         "Wheelchair space already exists"
       );
     }
-
-    // Inactive spaces also count towards the limit.
-    const wheelchairCountResult = await client.query(
-      `SELECT COUNT(*) AS total
-       FROM wheelchair_spaces
-       WHERE room_id = $1`,
-      [roomId]
-    );
-
-    if (
-      Number(wheelchairCountResult.rows[0].total) >=
-      wheelchairLimit
-    ) {
-      await client.query("ROLLBACK");
-
-      return sendError(
-        res,
-        409,
-        `This room supports a maximum of ${wheelchairLimit} wheelchair spaces`
-      );
-    }
-
+// Allow additional wheelchair spaces without a fixed maximum.
     const result = await client.query(
       `INSERT INTO wheelchair_spaces
          (room_id, space_number, status)
@@ -872,7 +844,8 @@ export async function generateSeatLayout(req, res) {
       );
     }
 
-    const wheelchairCount = capacity === 100 ? 2 : 4;
+    // Generate 10 wheelchair spaces by default for both auditorium sizes.
+const wheelchairCount = 10;
 
     const existingSpacesResult = await client.query(
       `SELECT space_number
@@ -883,19 +856,11 @@ export async function generateSeatLayout(req, res) {
 
     const existingSpaces = existingSpacesResult.rows;
 
-    // Do not allow more wheelchair spaces than the room limit.
-    if (existingSpaces.length > wheelchairCount) {
-      await client.query("ROLLBACK");
-
-      return sendError(
-        res,
-        409,
-        `This room supports a maximum of ${wheelchairCount} wheelchair spaces`
-      );
-    }
-
-    // Keep existing wheelchair spaces, including inactive ones.
-    const finalWheelchairCount = wheelchairCount;
+    // Keep all existing wheelchair spaces, including inactive ones.
+const finalWheelchairCount = Math.max(
+  wheelchairCount,
+  existingSpaces.length
+);
     const regularCount = capacity;
 
     const expectedSeats = [];

@@ -453,104 +453,56 @@
   }
 }
 
-/* Date filters */
+
+/* Date filters - match Admin Booking Management */
 
 .staff-reservation-date-filter {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   flex-shrink: 0;
 }
 
 .staff-reservation-date-filter button {
-  min-height: 38px;
-  padding: 8px 16px;
-  background: linear-gradient(#171717, #080808);
-  border: 1px solid #a98200;
-  border-radius: 22px;
-  color: #d6a32c;
-  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid #80631a;
+  border-radius: 6px;
+  background: transparent;
+  color: #e0c36b;
   font-size: 13px;
+  font-family: inherit;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .staff-reservation-date-filter button:hover {
-  background: #332800;
+  background: #28200c;
 }
 
 .staff-reservation-date-filter button.active {
-  background: #d6a32c;
-  border-color: #d6a32c;
+  border-color: #d6ad35;
+  background: #d6ad35;
   color: #080808;
-  font-weight: 600;
+  font-weight: bold;
 }
 
-/* Custom date range */
-
-.staff-reservation-custom-date {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 15px;
-  background: linear-gradient(#171717, #080808);
-  border: 1px solid #a98200;
-  border-radius: 10px;
-}
-
-.staff-reservation-custom-date label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #d6a32c;
-  font-size: 13px;
-}
-
-.staff-reservation-custom-date input {
-  min-height: 36px;
-  padding: 7px 10px;
-  background: #252525;
-  border: 1px solid #777;
-  border-radius: 6px;
-  color: white;
-  font-family: inherit;
-  font-size: 13px;
-  color-scheme: dark;
-  outline: none;
-}
-
-.staff-reservation-custom-date input:focus {
-  border-color: #d6a32c;
-}
-
-/* Responsive date filters */
-
+/* Mobile */
 @media (max-width: 700px) {
   .staff-reservation-date-filter {
+    align-items: stretch;
+    flex-direction: column;
+    flex-wrap: nowrap;
     gap: 8px;
   }
 
   .staff-reservation-date-filter button {
-    flex: 1;
-    min-width: 100px;
-  }
-
-  .staff-reservation-custom-date {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .staff-reservation-custom-date label {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .staff-reservation-custom-date input {
     width: 100%;
-    box-sizing: border-box;
+    min-width: 0;
   }
 }

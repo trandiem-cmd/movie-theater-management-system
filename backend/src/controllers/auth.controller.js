@@ -103,7 +103,8 @@ export async function login(req, res) {
         password_hash,
         role,
         phone,
-        date_of_birth
+        date_of_birth,
+         status
       FROM users
       WHERE email = $1`,
       [email]
@@ -129,6 +130,13 @@ export async function login(req, res) {
         success: false,
         message: 'Invalid email or password',
       })
+    }
+    // Prevent inactive accounts from logging in.
+    if (user.status !== "active") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is inactive. Please contact the administrator.",
+      });
     }
     // 4. Generate a new session ID
     await new Promise((resolve, reject) => {

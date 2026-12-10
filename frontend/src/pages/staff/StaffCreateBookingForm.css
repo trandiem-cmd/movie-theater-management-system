@@ -267,3 +267,96 @@
   color: white;
   text-align: center;
 }
+
+
+
+/* Ticket selection matching customer page */
+
+.staff-create-booking-ticket-types {
+  display: grid;
+  gap: 12px;
+}
+
+.staff-ticket-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 5px;
+  border-bottom: 1px solid #806019;
+}
+
+.staff-ticket-row h4 {
+  margin: 0 0 6px;
+  color: #d9a52e;
+  font-size: 16px;
+  font-weight: normal;
+}
+
+.staff-ticket-row span {
+  color: #fff;
+  font-size: 14px;
+}
+
+.staff-ticket-seat-type select {
+  min-width: 120px;
+  padding: 10px 12px;
+  border: 1px solid #d4af37;
+  border-radius: 6px;
+  color: #d4af37;
+  background: #000;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.staff-ticket-summary {
+  padding: 10px;
+  color: #d9a52e;
+}
+
+.staff-ticket-summary h3 {
+  font-size: 19px;
+  font-weight: normal;
+}
+
+.staff-ticket-summary > p {
+  margin: 20px 0;
+}
+
+.staff-ticket-summary-line,
+.staff-ticket-summary-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0;
+  font-size: 14px;
+}
+
+.staff-ticket-summary-total {
+  border-top: 1px solid #806019;
+  padding-top: 18px;
+  font-size: 17px;
+}
+
+.staff-first-screening-notice {
+  background: #fff4dc;
+  border: 1px solid #e6b84c;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  color: #9b741e;
+}
+
+.staff-first-screening-notice strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.staff-first-screening-notice p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.staff-create-booking-ticket-types h3 {
+  margin-top: 20px;
+}

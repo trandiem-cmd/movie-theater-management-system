@@ -1,4 +1,23 @@
 
+.first-screening-notice {
+  background: #fff4dc;
+  border: 1px solid #e6b84c;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  color: #d9a52e;
+}
+
+.first-screening-notice strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.first-screening-notice p {
+  margin: 0;
+  font-size: 14px;
+}
+
 .ticket-selection {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);

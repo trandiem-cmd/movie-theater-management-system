@@ -349,3 +349,40 @@
 .staff-counter-payments .staff-reservation-table {
   min-width: 900px;
 }
+
+/* Match Admin Booking Management date filters on mobile */
+@media (max-width: 700px) {
+  .staff-reservation-date-filter {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .staff-reservation-date-filter button {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    box-sizing: border-box;
+    border-radius: 5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .staff-counter-header {
+    margin-bottom: 18px;
+  }
+
+  .staff-counter-header h1 {
+    font-size: 23px;
+    gap: 8px;
+  }
+
+  .staff-counter-header p {
+    font-size: 13px;
+  }
+}
+

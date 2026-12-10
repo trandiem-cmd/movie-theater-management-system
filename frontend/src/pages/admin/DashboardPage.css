@@ -431,3 +431,131 @@
     width: 100%;
   }
 }
+
+/* Admin dashboard must use the full available width */
+/* Match the centered layout used by other Admin pages */
+.admin-dashboard-page {
+  width: min(
+    var(--content-max-width),
+    calc(100% - 2 * var(--page-padding))
+  );
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0;
+  box-sizing: border-box;
+}
+.admin-dashboard-layout {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.admin-dashboard-content {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 700px) {
+  .admin-dashboard-page {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .admin-dashboard-layout {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .admin-dashboard-layout > .admin-sidebar {
+    flex-shrink: 0;
+  }
+
+  .admin-dashboard-content {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    padding: 20px 10px;
+    overflow-x: auto;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-heading {
+    gap: 12px;
+  }
+
+  .dashboard-heading h1 {
+    font-size: 23px;
+  }
+}
+
+/* Keep all Admin pages aligned to the same centered container */
+.admin-page,
+.admin-dashboard-page {
+  width: min(
+    var(--content-max-width),
+    calc(100% - 2 * var(--page-padding))
+  );
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.admin-page > .page-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.admin-page .admin-layout,
+.admin-dashboard-layout {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+.admin-page .admin-sidebar,
+.admin-dashboard-layout > .admin-sidebar {
+  flex-shrink: 0;
+}
+
+.admin-page .admin-main,
+.admin-page .booking-management,
+.admin-dashboard-content {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .admin-page,
+  .admin-dashboard-page {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .admin-page > .page-container {
+    width: 100%;
+  }
+
+  .admin-page .admin-layout,
+  .admin-dashboard-layout {
+    flex-direction: row;
+    width: 100%;
+    min-width: 0;
+  }
+}

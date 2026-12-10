@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  CalendarDays,
   CalendarClock,
   Search,
   Eye,
@@ -115,6 +116,37 @@ function StaffReservationsPage() {
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
 
+  const monthOptions = [
+  {
+    value: "previousMonth",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 1,
+        1
+      )
+    ),
+  },
+  {
+    value: "twoMonthsAgo",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 2,
+        1
+      )
+    ),
+  },
+];
+
   const [selectedId, setSelectedId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -200,6 +232,9 @@ function StaffReservationsPage() {
     if (dateRange.end && reservationDate > dateRange.end) {
       return false;
     }
+    if (dateFilter === "all") {
+  return true;
+}
 
     return true;
   });
@@ -365,6 +400,16 @@ function StaffReservationsPage() {
       {/* Date filters - first row, matching Booking Management */}
       <div className="staff-reservation-date-filter">
         <button
+  type="button"
+  className={dateFilter === "all" ? "active" : ""}
+  onClick={() => {
+    setDateFilter("all");
+    setCurrentPage(1);
+  }}
+>
+  ALL
+</button>
+        <button
           type="button"
           className={dateFilter === "90days" ? "active" : ""}
           onClick={() => {
@@ -383,7 +428,7 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Previous Month
+         {monthOptions[0].label}
         </button>
 
         <button
@@ -394,7 +439,7 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Two Months Ago
+          {monthOptions[1].label}
         </button>
 
         <button
@@ -405,7 +450,8 @@ function StaffReservationsPage() {
             setCurrentPage(1);
           }}
         >
-          Custom Date
+         <CalendarDays size={18} />
+Customize date
         </button>
       </div>
 

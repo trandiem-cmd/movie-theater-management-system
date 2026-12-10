@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  CalendarDays,
 } from "lucide-react";
 import {
   getCounterPayments,
@@ -123,6 +124,37 @@ function StaffCounterPaymentsPage() {
   const [dateFilter, setDateFilter] = useState("90days");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
+
+  const monthOptions = [
+  {
+    value: "previousMonth",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 1,
+        1
+      )
+    ),
+  },
+  {
+    value: "twoMonthsAgo",
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Helsinki",
+    }).format(
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth() - 2,
+        1
+      )
+    ),
+  },
+];
 
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -418,52 +450,64 @@ function StaffCounterPaymentsPage() {
         </div>
       </div>
 
-      {/* Date filters */}
-      <div className="staff-reservation-date-filter">
-        <button
-          type="button"
-          className={dateFilter === "90days" ? "active" : ""}
-          onClick={() => {
-            setDateFilter("90days");
-            setCurrentPage(1);
-          }}
-        >
-          Past 90 Days
-        </button>
+     {/* Date filters */}
+<div className="staff-reservation-date-filter">
+  <button
+    type="button"
+    className={dateFilter === "all" ? "active" : ""}
+    onClick={() => {
+      setDateFilter("all");
+      setCurrentPage(1);
+    }}
+  >
+    ALL
+  </button>
 
-        <button
-          type="button"
-          className={dateFilter === "previousMonth" ? "active" : ""}
-          onClick={() => {
-            setDateFilter("previousMonth");
-            setCurrentPage(1);
-          }}
-        >
-          Previous Month
-        </button>
+  <button
+    type="button"
+    className={dateFilter === "90days" ? "active" : ""}
+    onClick={() => {
+      setDateFilter("90days");
+      setCurrentPage(1);
+    }}
+  >
+    Past 90 Days
+  </button>
 
-        <button
-          type="button"
-          className={dateFilter === "twoMonthsAgo" ? "active" : ""}
-          onClick={() => {
-            setDateFilter("twoMonthsAgo");
-            setCurrentPage(1);
-          }}
-        >
-          Two Months Ago
-        </button>
+  <button
+    type="button"
+    className={dateFilter === "previousMonth" ? "active" : ""}
+    onClick={() => {
+      setDateFilter("previousMonth");
+      setCurrentPage(1);
+    }}
+  >
+    {monthOptions[0].label}
+  </button>
 
-        <button
-          type="button"
-          className={dateFilter === "custom" ? "active" : ""}
-          onClick={() => {
-            setDateFilter("custom");
-            setCurrentPage(1);
-          }}
-        >
-          Custom Date
-        </button>
-      </div>
+  <button
+    type="button"
+    className={dateFilter === "twoMonthsAgo" ? "active" : ""}
+    onClick={() => {
+      setDateFilter("twoMonthsAgo");
+      setCurrentPage(1);
+    }}
+  >
+    {monthOptions[1].label}
+  </button>
+
+  <button
+    type="button"
+    className={dateFilter === "custom" ? "active" : ""}
+    onClick={() => {
+      setDateFilter("custom");
+      setCurrentPage(1);
+    }}
+  >
+    <CalendarDays size={18} />
+    Customize date
+  </button>
+</div>
 
       {/* Custom date range inputs */}
       {dateFilter === "custom" && (

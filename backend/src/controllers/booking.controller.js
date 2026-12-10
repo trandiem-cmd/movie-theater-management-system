@@ -104,7 +104,7 @@ for (const assignment of ticketAssignments) {
   }
 
  // Get current logged-in user.
-const sessionUserId = req.session?.user?.user_id ?? null;
+
   if (hasSeatId) {
     if (!isValidId(seatId)) {
       return sendError(res, 400, "Invalid seat ID");
@@ -377,22 +377,41 @@ if (
     // 9. Read locked showtime and calculate Booking expiry.
     const showtimeResult = await client.query(
       `SELECT
-          showtime_id,
-          room_id,
-          start_time,
-          base_price,
-          status,
-          CASE
-            WHEN $2 = 'reserve'
-              THEN start_time - INTERVAL '30 minutes'
-            ELSE LEAST(
-              statement_timestamp() + INTERVAL '30 minutes',
-              start_time
-            )
-          END AS booking_expires_at,
+          s.showtime_id,
+          s.movie_id,
+          s.room_id,
+          r.theater_id,
+          s.door_open_time,
+          s.start_time,
+          s.base_price,
+          s.status,
+
+          NOT EXISTS (
+            SELECT 1
+            FROM showtimes earlier
+            JOIN rooms earlier_room
+              ON earlier_room.room_id = earlier.room_id
+            WHERE earlier.movie_id = s.movie_id
+              AND earlier_room.theater_id = r.theater_id
+              AND earlier.start_time < s.start_time
+              AND earlier.status IN ('scheduled', 'completed')
+          ) AS is_first_public_screening,
+
+         CASE
+  WHEN $2 = 'reserve'
+    THEN s.door_open_time
+  ELSE LEAST(
+    statement_timestamp() + INTERVAL '30 minutes',
+    s.start_time
+  )
+END AS booking_expires_at,
+
           statement_timestamp() AS database_time
-       FROM showtimes
-       WHERE showtime_id = $1`,
+
+      FROM showtimes s
+      JOIN rooms r
+        ON r.room_id = s.room_id
+      WHERE s.showtime_id = $1`,
       [showtimeId, bookingType]
     );
 
@@ -417,7 +436,7 @@ if (
     }
 
     if (
-      new Date(showtime.start_time) <=
+      new Date(showtime.door_open_time) <=
       new Date(showtime.database_time)
     ) {
       await client.query("ROLLBACK");
@@ -426,7 +445,7 @@ if (
       return sendError(
         res,
         400,
-        "This showtime has already started"
+        "Doors have already opened for this showtime"
       );
     }
 
@@ -578,37 +597,54 @@ if (
       );
     }
 
-    // 14. Calculate ticket prices.
-    // Regular: 100%
-    // Child: 50%
-    // Wheelchair: 100%
-    const basePriceCents = toCents(showtime.base_price);
+// 14. Calculate ticket prices.
+// Order:
+// 1. Base price
+// 2. First public screening surcharge (+15%)
+// 3. Child discount (-50%)
 
-    if (
-      !Number.isSafeInteger(basePriceCents) ||
-      basePriceCents < 0
-    ) {
-      throw new Error("INVALID_SHOWTIME_BASE_PRICE");
-    }
+const basePriceCents = toCents(showtime.base_price);
 
-    for (const allocation of ticketAllocations) {
-      const isChild = allocation.ticketType === "child";
+if (
+  !Number.isSafeInteger(basePriceCents) ||
+  basePriceCents < 0
+) {
+  throw new Error("INVALID_SHOWTIME_BASE_PRICE");
+}
 
-      allocation.basePriceCents = basePriceCents;
+for (const allocation of ticketAllocations) {
+  allocation.basePriceCents = basePriceCents;
+  allocation.policies = [];
 
-      allocation.finalPriceCents = isChild
-        ? Math.round(basePriceCents * 0.5)
-        : basePriceCents;
+  let currentPriceCents = basePriceCents;
 
-      allocation.policies = [];
+  // First public screening surcharge.
+  if (showtime.is_first_public_screening) {
+    currentPriceCents = Math.round(
+      currentPriceCents * 1.15
+    );
 
-      if (isChild) {
-        allocation.policies.push({
-          type: "child_discount",
-          percentage: 50,
-        });
-      }
-    }
+    allocation.policies.push({
+      type: "first_public_screening_surcharge",
+      percentage: 15,
+    });
+  }
+
+  // Child discount after the surcharge.
+  if (allocation.ticketType === "child") {
+    currentPriceCents = Math.round(
+      currentPriceCents * 0.5
+    );
+
+    allocation.policies.push({
+      type: "child_discount",
+      percentage: 50,
+      verification: "required_at_entrance",
+    });
+  }
+
+  allocation.finalPriceCents = currentPriceCents;
+}
 
     // 15. Count previously successful tickets.
     // All ticket types count toward Loyalty.
@@ -712,42 +748,36 @@ if (
       }
     }
 
-    // 18. Apply Loyalty discount.
-    // Child discount is applied first.
-    // Loyalty discount is applied to the most expensive tickets.
-    const loyaltyDiscountCount = successfulClaims.length;
+  // 18. Apply Loyalty discount.
+  // Each successful milestone applies to exactly
+  // the corresponding tenth eligible ticket.
 
-    if (loyaltyDiscountCount > 0) {
-      const eligibleAllocations = [...ticketAllocations].sort(
-        (a, b) => {
-          if (b.finalPriceCents !== a.finalPriceCents) {
-            return b.finalPriceCents - a.finalPriceCents;
-          }
+  let loyaltyDiscountedTicketCount = 0;
 
-          return a.allocation_id - b.allocation_id;
-        }
-      );
+  for (const claim of successfulClaims) {
+    const milestone = Number(claim.milestone_number);
 
-      for (
-        let i = 0;
-        i < loyaltyDiscountCount &&
-        i < eligibleAllocations.length;
-        i++
-      ) {
-        const allocation = eligibleAllocations[i];
+    // Find the exact ticket corresponding to this milestone.
+    const ticketIndex = milestone - previousCount - 1;
 
-        allocation.finalPriceCents = Math.round(
-          allocation.finalPriceCents * 0.5
-        );
+    const allocation = ticketAllocations[ticketIndex];
 
-        allocation.policies.push({
-          type: "loyalty_discount",
-          percentage: 50,
-          milestone: Number(successfulClaims[i].milestone_number),
-        });
-      }
+    if (!allocation) {
+      throw new Error("LOYALTY_MILESTONE_TICKET_NOT_FOUND");
     }
 
+    allocation.finalPriceCents = Math.round(
+      allocation.finalPriceCents * 0.5
+    );
+
+    allocation.policies.push({
+      type: "loyalty_discount",
+      percentage: 50,
+      milestone,
+    });
+
+    loyaltyDiscountedTicketCount++;
+  }
     // 19. Calculate final Booking total.
     const totalAmountCents = ticketAllocations.reduce(
       (sum, allocation) =>
@@ -902,7 +932,7 @@ if (
             (claim) => Number(claim.milestone_number)
           ),
 
-          discountedTicketCount: loyaltyDiscountCount,
+          discountedTicketCount: loyaltyDiscountedTicketCount,
         },
       },
     });

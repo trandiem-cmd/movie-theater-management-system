@@ -167,18 +167,33 @@
 @media (max-width: 480px) {
   .navbar-inner {
     width: calc(100% - 24px);
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .navbar-left {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
   }
 
   .navbar-logo img {
-    height: 50px;
+    height: 36px;
+    width: auto;
+  }
+
+  .nav-links {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .nav-links a {
+    font-size: 11px;
   }
 
   .nav-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .search-input {
-    width: 180px;
+    width: auto;
+    margin-left: auto;
+    flex-shrink: 0;
   }
 }

@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -88,9 +89,13 @@ function DashboardPage() {
   const [revenueData, setRevenueData] = useState([]);
   const [bookingData, setBookingData] = useState([]);
   const [occupancyData, setOccupancyData] = useState([]);
+
   const [dateFilter, setDateFilter] = useState("90days");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const today = getHelsinkiDateKey(new Date());
   const past90DaysStart = addDaysToDateKey(today, -89);
@@ -103,9 +108,12 @@ function DashboardPage() {
   function selectDateFilter(value) {
     setDateFilter(value);
   }
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+
   const dateRange = useMemo(() => {
+    if (dateFilter === "all") {
+      return null;
+    }
+
     if (dateFilter === "90days") {
       return {
         from: past90DaysStart,
@@ -136,21 +144,34 @@ function DashboardPage() {
       };
     }
 
-    return null;
-  }, [dateFilter, customStartDate, customEndDate, today, past90DaysStart]);
-  const loadDashboardData = async () => {
+    return undefined;
+  }, [
+    dateFilter,
+    customStartDate,
+    customEndDate,
+    today,
+    past90DaysStart,
+  ]);
+
+  async function loadDashboardData(range = dateRange) {
     try {
-      setLoading(true);
       setError("");
 
       const [revenueResponse, bookingResponse, occupancyResponse] =
         await Promise.all([
-          getAdminRevenueReport(),
-          getAdminBookingReport(),
-          getAdminOccupancyReport(),
+          range
+            ? getAdminRevenueReport(range.from, range.to)
+            : getAdminRevenueReport(),
+
+          range
+            ? getAdminBookingReport(range.from, range.to)
+            : getAdminBookingReport(),
+
+          range
+            ? getAdminOccupancyReport(range.from, range.to)
+            : getAdminOccupancyReport(),
         ]);
 
-      // The backend returns { success: true, data: [...] }.
       setRevenueData(revenueResponse.data || []);
       setBookingData(bookingResponse.data || []);
       setOccupancyData(occupancyResponse.data || []);
@@ -159,38 +180,14 @@ function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
-  useEffect(() => {
-    if (!dateRange) return;
+    if (dateRange === undefined) return;
 
-    async function loadDashboardData() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const [revenueResponse, bookingResponse, occupancyResponse] =
-          await Promise.all([
-            getAdminRevenueReport(dateRange.from, dateRange.to),
-            getAdminBookingReport(dateRange.from, dateRange.to),
-            getAdminOccupancyReport(dateRange.from, dateRange.to),
-          ]);
-
-        setRevenueData(revenueResponse.data || []);
-        setBookingData(bookingResponse.data || []);
-        setOccupancyData(occupancyResponse.data || []);
-      } catch (err) {
-        setError(err.message || "Failed to load dashboard data.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadDashboardData();
+    loadDashboardData(dateRange);
   }, [dateRange]);
+
   const totalRevenue = useMemo(() => {
     return revenueData.reduce(
       (total, item) => total + Number(item.revenue || 0),
@@ -278,261 +275,288 @@ function DashboardPage() {
     }
   };
 
+  const handleRefresh = async () => {
+    setLoading(true);
+    await loadDashboardData(dateRange);
+  };
+
   return (
-    <div className="page-container">
-    <div className="admin-dashboard-layout">
+    <div className="admin-dashboard-page">
+      <div className="admin-dashboard-layout">
+
       <AdminSidebar onLogout={handleLogout} />
 
-      <main className="admin-dashboard-content">
-        <div className="dashboard-heading"> 
-          <div>
-            <h1>Dashboard</h1>
-            <p className="dashboard-welcome">
-              Welcome back, {user?.full_name || "Admin"}
-            </p>
-          </div>
+        <main className="admin-dashboard-content">
+          <div className="dashboard-heading">
+            <div>
+              <h1>Dashboard</h1>
+              <p className="dashboard-welcome">
+                Welcome back, {user?.full_name || "Admin"}
+              </p>
+            </div>
 
-          <button
-            className="dashboard-refresh-button"
-            onClick={loadDashboardData}
-            disabled={loading}
-          >
-            <RefreshCw size={17} />
-            Refresh
-          </button>
-        </div>
-
-        {error && (
-          <div className="dashboard-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="dashboard-loading">Loading dashboard data...</div>
-        ) : (
-          <>
-            <section className="booking-date-filter">
             <button
-              type="button"
-              className={`booking-date-button ${
-                dateFilter === "90days" ? "active" : ""
-              }`}
-              onClick={() => selectDateFilter("90days")}
+              className="dashboard-refresh-button"
+              onClick={handleRefresh}
+              disabled={loading}
             >
-              Past 90 Days
+              <RefreshCw size={17} />
+              Refresh
             </button>
+          </div>
 
-            {monthOptions.map((month) => (
-              <button
-                type="button"
-                key={month.value}
-                className={`booking-date-button ${
-                  dateFilter === month.value ? "active" : ""
-                }`}
-                onClick={() => selectDateFilter(month.value)}
-              >
-                {month.label}
-              </button>
-            ))}
+          {error && (
+            <div className="dashboard-error" role="alert">
+              {error}
+            </div>
+          )}
 
-              <button
-                type="button"
-                className={`booking-date-button ${
-                  dateFilter === "custom" ? "active" : ""
-                }`}
-                onClick={() => selectDateFilter("custom")}
-              >
-                <CalendarDays size={16} />
-                Customize date
-              </button>
-            </section>
+          {loading && revenueData.length === 0 &&
+          bookingData.length === 0 &&
+          occupancyData.length === 0 ? (
+            <div className="dashboard-loading">
+              Loading dashboard data...
+            </div>
+          ) : (
+            <>
+              <section className="dashboard-date-filter">
+                <button
+                  type="button"
+                  className={`dashboard-date-button ${
+                    dateFilter === "all" ? "active" : ""
+                  }`}
+                  onClick={() => selectDateFilter("all")}
+                >
+                  ALL
+                </button>
 
-            {dateFilter === "custom" && (
-              <div className="booking-custom-date">
-                <label>
-                  From
-                  <input
-                    type="date"
-                    value={customStartDate}
-                    max={customEndDate || undefined}
-                    onChange={(event) => setCustomStartDate(event.target.value)}
-                  />
-                </label>
+                <button
+                  type="button"
+                  className={`dashboard-date-button ${
+                    dateFilter === "90days" ? "active" : ""
+                  }`}
+                  onClick={() => selectDateFilter("90days")}
+                >
+                  Past 90 Days
+                </button>
 
-                <label>
-                  To
-                  <input
-                    type="date"
-                    value={customEndDate}
-                    min={customStartDate || undefined}
-                    onChange={(event) => setCustomEndDate(event.target.value)}
-                  />
-                </label>
-              </div>
-            )}
-            <section className="dashboard-stats">
-              <article className="dashboard-stat-card">
-                <div className="dashboard-stat-icon revenue-icon">
-                  <Banknote size={22} />
+                {monthOptions.map((month) => (
+                  <button
+                    type="button"
+                    key={month.value}
+                    className={`dashboard-date-button ${
+                      dateFilter === month.value ? "active" : ""
+                    }`}
+                    onClick={() => selectDateFilter(month.value)}
+                  >
+                    {month.label}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className={`dashboard-date-button ${
+                    dateFilter === "custom" ? "active" : ""
+                  }`}
+                  onClick={() => selectDateFilter("custom")}
+                >
+                  <CalendarDays size={16} />
+                  Customize date
+                </button>
+              </section>
+
+              {dateFilter === "custom" && (
+                <div className="dashboard-custom-date">
+                  <label>
+                    From
+                    <input
+                      type="date"
+                      value={customStartDate}
+                      max={customEndDate || undefined}
+                      onChange={(event) =>
+                        setCustomStartDate(event.target.value)
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    To
+                    <input
+                      type="date"
+                      value={customEndDate}
+                      min={customStartDate || undefined}
+                      onChange={(event) =>
+                        setCustomEndDate(event.target.value)
+                      }
+                    />
+                  </label>
                 </div>
-                <div>
-                  <p>Total Revenue</p>
-                  <h2>{formatCurrency(totalRevenue)}</h2>
-                  <span>Successful payments</span>
-                </div>
-              </article>
+              )}
 
-              <article className="dashboard-stat-card">
-                <div className="dashboard-stat-icon bookings-icon">
-                  <Ticket size={22} />
-                </div>
-                <div>
-                  <p>Total Bookings</p>
-                  <h2>{totalBookings}</h2>
-                  <span>All booking statuses</span>
-                </div>
-              </article>
+              <section className="dashboard-stats">
+                <article className="dashboard-stat-card">
+                  <div className="dashboard-stat-icon revenue-icon">
+                    <Banknote size={22} />
+                  </div>
+                  <div>
+                    <p>Total Revenue</p>
+                    <h2>{formatCurrency(totalRevenue)}</h2>
+                    <span>Successful payments</span>
+                  </div>
+                </article>
 
-              <article className="dashboard-stat-card">
-                <div className="dashboard-stat-icon confirmed-icon">
-                  <Users size={22} />
-                </div>
-                <div>
-                  <p>Confirmed Bookings</p>
-                  <h2>{confirmedBookings}</h2>
-                  <span>Confirmed reservations</span>
-                </div>
-              </article>
+                <article className="dashboard-stat-card">
+                  <div className="dashboard-stat-icon bookings-icon">
+                    <Ticket size={22} />
+                  </div>
+                  <div>
+                    <p>Total Bookings</p>
+                    <h2>{totalBookings}</h2>
+                    <span>All booking statuses</span>
+                  </div>
+                </article>
 
-              <article className="dashboard-stat-card">
-                <div className="dashboard-stat-icon occupancy-icon">
-                  <Armchair size={22} />
+                <article className="dashboard-stat-card">
+                  <div className="dashboard-stat-icon confirmed-icon">
+                    <Users size={22} />
+                  </div>
+                  <div>
+                    <p>Confirmed Bookings</p>
+                    <h2>{confirmedBookings}</h2>
+                    <span>Confirmed reservations</span>
+                  </div>
+                </article>
+
+                <article className="dashboard-stat-card">
+                  <div className="dashboard-stat-icon occupancy-icon">
+                    <Armchair size={22} />
+                  </div>
+                  <div>
+                    <p>Overall Occupancy</p>
+                    <h2>{occupancySummary.percentage.toFixed(2)}%</h2>
+                    <span>
+                      {occupancySummary.totalBooked} of{" "}
+                      {occupancySummary.totalCapacity} seats
+                    </span>
+                  </div>
+                </article>
+              </section>
+
+              <section className="dashboard-panel revenue-panel">
+                <div className="dashboard-panel-heading">
+                  <div>
+                    <h2>Daily Revenue</h2>
+                    <p>Revenue from successful payments</p>
+                  </div>
+                  <Banknote size={21} />
                 </div>
-                <div>
-                  <p>Overall Occupancy</p>
-                  <h2>{occupancySummary.percentage.toFixed(2)}%</h2>
-                  <span>
-                    {occupancySummary.totalBooked} of{" "}
-                    {occupancySummary.totalCapacity} seats
-                  </span>
-                </div>
-              </article>
-            </section>
 
-            <section className="dashboard-panel revenue-panel">
-              <div className="dashboard-panel-heading">
-                <div>
-                  <h2>Daily Revenue</h2>
-                  <p>Revenue from successful payments</p>
-                </div>
-                <Banknote size={21} />
-              </div>
+                {revenueData.length === 0 ? (
+                  <p className="dashboard-empty">
+                    No revenue data available.
+                  </p>
+                ) : (
+                  <div className="revenue-chart">
+                    {revenueData.map((item) => {
+                      const amount = Number(item.revenue || 0);
+                      const barHeight =
+                        maximumDailyRevenue > 0
+                          ? (amount / maximumDailyRevenue) * 100
+                          : 0;
 
-              {revenueData.length === 0 ? (
-                <p className="dashboard-empty">No revenue data available.</p>
-              ) : (
-                <div className="revenue-chart">
-                  {revenueData.map((item) => {
-                    const amount = Number(item.revenue || 0);
-                    const barHeight =
-                      maximumDailyRevenue > 0
-                        ? (amount / maximumDailyRevenue) * 100
-                        : 0;
+                      return (
+                        <div
+                          className="revenue-chart-item"
+                          key={item.report_date}
+                        >
+                          <span className="revenue-chart-amount">
+                            {formatCurrency(amount)}
+                          </span>
 
-                    return (
-                      <div
-                        className="revenue-chart-item"
-                        key={item.report_date}
-                      >
-                        <span className="revenue-chart-amount">
-                          {formatCurrency(amount)}
-                        </span>
+                          <div className="revenue-bar-area">
+                            <div
+                              className="revenue-bar"
+                              style={{ height: `${barHeight}%` }}
+                              title={formatCurrency(amount)}
+                            />
+                          </div>
 
-                        <div className="revenue-bar-area">
-                          <div
-                            className="revenue-bar"
-                            style={{ height: `${barHeight}%` }}
-                            title={formatCurrency(amount)}
-                          />
+                          <span className="revenue-chart-date">
+                            {new Date(item.report_date).toLocaleDateString(
+                              "en-GB",
+                              {
+                                day: "2-digit",
+                                month: "short",
+                                timeZone: "Europe/Helsinki",
+                              }
+                            )}
+                          </span>
                         </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
 
-                        <span className="revenue-chart-date">
-                          {new Date(item.report_date).toLocaleDateString(
-                            "en-GB",
-                            {
-                              day: "2-digit",
-                              month: "short",
-                              timeZone: "Europe/Helsinki",
-                            }
-                          )}
-                        </span>
-                      </div>
-                    );
-                  })}
+              <section className="dashboard-panel">
+                <div className="dashboard-panel-heading">
+                  <div>
+                    <h2>Recent Showtimes</h2>
+                    <p>Latest showtime occupancy information</p>
+                  </div>
+                  <CalendarDays size={21} />
                 </div>
-              )}
-            </section>
 
-            <section className="dashboard-panel">
-              <div className="dashboard-panel-heading">
-                <div>
-                  <h2>Recent Showtimes</h2>
-                  <p>Latest showtime occupancy information</p>
-                </div>
-                <CalendarDays size={21} />
-              </div>
-
-              {recentShowtimes.length === 0 ? (
-                <p className="dashboard-empty">
-                  No showtime data available.
-                </p>
-              ) : (
-                <div className="dashboard-table-wrapper">
-                  <table className="dashboard-table">
-                    <thead>
-                      <tr>
-                        <th>Movie</th>
-                        <th>Theater</th>
-                        <th>Room</th>
-                        <th>Date & Time</th>
-                        <th>Booked</th>
-                        <th>Occupancy</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {recentShowtimes.map((showtime) => (
-                        <tr key={showtime.showtime_id}>
-                          <td className="dashboard-movie-title">
-                            {showtime.movie_title}
-                          </td>
-                          <td>{showtime.theater_name}</td>
-                          <td>{showtime.room_name}</td>
-                          <td>{formatDate(showtime.start_time)}</td>
-                          <td>
-                            {showtime.booked_count} /{" "}
-                            {showtime.total_capacity}
-                          </td>
-                          <td>
-                            <span className="occupancy-value">
-                              {Number(
-                                showtime.occupancy_percentage || 0
-                              ).toFixed(2)}
-                              %
-                            </span>
-                          </td>
+                {recentShowtimes.length === 0 ? (
+                  <p className="dashboard-empty">
+                    No showtime data available.
+                  </p>
+                ) : (
+                  <div className="dashboard-table-wrapper">
+                    <table className="dashboard-table">
+                      <thead>
+                        <tr>
+                          <th>Movie</th>
+                          <th>Theater</th>
+                          <th>Room</th>
+                          <th>Date & Time</th>
+                          <th>Booked</th>
+                          <th>Occupancy</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </main>
-    </div>
+                      </thead>
+
+                      <tbody>
+                        {recentShowtimes.map((showtime) => (
+                          <tr key={showtime.showtime_id}>
+                            <td className="dashboard-movie-title">
+                              {showtime.movie_title}
+                            </td>
+                            <td>{showtime.theater_name}</td>
+                            <td>{showtime.room_name}</td>
+                            <td>{formatDate(showtime.start_time)}</td>
+                            <td>
+                              {showtime.booked_count} /{" "}
+                              {showtime.total_capacity}
+                            </td>
+                            <td>
+                              <span className="occupancy-value">
+                                {Number(
+                                  showtime.occupancy_percentage || 0
+                                ).toFixed(2)}
+                                %
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

@@ -8,13 +8,15 @@ function AdminReservationsPage() {
   const { logout } = useAuth();
 
   return (
-    <div className="page-container">
-      <div className="admin-layout">
-        <AdminSidebar onLogout={logout} />
+    <div className="admin-page">
+      <div className="page-container">
+        <div className="admin-layout">
+          <AdminSidebar onLogout={logout} />
 
-        <main className="booking-management admin-reservations">
-          <StaffReservationsPage />
-        </main>
+          <main className="booking-management admin-reservations">
+            <StaffReservationsPage />
+          </main>
+        </div>
       </div>
     </div>
   );

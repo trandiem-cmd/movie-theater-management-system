@@ -38,7 +38,24 @@
   border-radius: 20px;
   transition: width 0.3s ease;
 }
+.loyalty-reward-badge {
+  display: inline-block;
+  padding: 8px 12px;
+  margin: 8px 0;
+  background-color: #e6f7e9;
+  color: #d4a017;
+  border-radius: 6px;
+  font-weight: 600;
+}
 
+.loyalty-reward-message {
+  margin-top: 15px;
+  padding: 12px;
+  background-color: #e6f7e9;
+  color: #d4a017;
+  border-radius: 6px;
+  font-weight: 600;
+}
 .tickets-section,
 .ticket-history-section {
   margin-bottom: 45px;

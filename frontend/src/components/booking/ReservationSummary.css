@@ -154,3 +154,52 @@
   border-color: #d4af37;
   color: #d4af37;
 }
+
+.seat-inline-warning {
+  padding: 14px;
+  border: 1px solid #8a6b2b;
+  border-radius: 8px;
+  background: #262114;
+  color: #e5e5e5;
+}
+
+.seat-inline-warning-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: #f2d17a;
+  font-size: 14px;
+}
+
+.seat-inline-warning p {
+  color: #d0d0d0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.reservation-summary .seat-inline-warning-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.reservation-summary .seat-inline-warning-actions button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: 10px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.reservation-summary .seat-inline-warning-actions button:first-child {
+  background: #a91d2d;
+  color: white;
+}
+
+.reservation-summary .seat-inline-warning-actions button:last-child {
+  background: transparent;
+  border: 1px solid #8a6b2b;
+  color: #e5b84f;
+}

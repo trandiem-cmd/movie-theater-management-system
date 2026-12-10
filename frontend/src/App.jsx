@@ -13,6 +13,7 @@ import DashboardPage from "./pages/admin/DashboardPage";
 import ReportsPage from "./pages/admin/ReportsPage";
 import BookingManagementPage from "./pages/admin/BookingManagementPage";
 import PricingPolicyManagementPage from "./pages/admin/PricingPolicyManagementPage";
+import UserManagementPage from "./pages/admin/UserManagementPage";
 
 import HomePage from "./pages/customer/HomePage";
 import MovieListPage from "./pages/customer/MovieListPage";
@@ -47,6 +48,12 @@ import AdminReservationsPage from "./pages/admin/AdminReservationsPage";
 import CorporateBookingsPage from "./pages/customer/CorporateBookingsPage";
 import AdminCorporateBookingManagementPage from "./pages/admin/AdminCorporateBookingManagementPage";
 
+
+import ContactPage from "./components/common/ContactPage";
+
+import HelpSupportPage from "./pages/customer/HelpSupportPage";
+import BookingInfoPage from "./pages/customer/BookingInfoPage";
+
 import "./App.css";
 
 
@@ -67,8 +74,10 @@ function App() {
             path="/private-screening"
             element={<Navigate to="/corporate" replace />}
           />
+          <Route path="/help" element={<HelpSupportPage />} />
+          <Route path="/booking-info" element={<BookingInfoPage />} />
 
-
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/theaters" element={<TheaterListPage />} />
           <Route
             path="/payment/success"
@@ -138,6 +147,10 @@ function App() {
               <Route
                 path="/admin/pricing-policies"
                 element={<PricingPolicyManagementPage />}
+              />
+              <Route
+                path="/admin/users"
+                element={<UserManagementPage />}
               />
               <Route
                 path="/admin/theaters"

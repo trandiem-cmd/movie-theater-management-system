@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { calculateTicketPricing } from "../../api";
 import "./TicketSelection.css";
 
 function TicketSelection({
@@ -12,7 +13,6 @@ function TicketSelection({
 }) {
   const [remainingSeconds, setRemainingSeconds] = useState(600);
 
-  // Store ticket type separately for each selected seat.
   const [seatTicketTypes, setSeatTicketTypes] = useState(() =>
     Object.fromEntries(
       selectedSeats.map((seatNumber) => [
@@ -22,7 +22,23 @@ function TicketSelection({
     )
   );
 
-  // Keep the selected ticket types synchronized with selected seats.
+  const [prices, setPrices] = useState({
+    adult: null,
+    child: null,
+    wheelchair: null,
+  });
+
+  const [pricingLoading, setPricingLoading] = useState(false);
+  const [pricingError, setPricingError] = useState("");
+  const [isFirstPublicScreening, setIsFirstPublicScreening] = useState(false);
+
+  // Support the common showtime ID property names.
+  const showtimeId =
+    showtime?.showtimeId ??
+    showtime?.showtime_id ??
+    showtime?.id;
+
+  // Keep ticket types synchronized with selected seats.
   useEffect(() => {
     setSeatTicketTypes((previous) =>
       Object.fromEntries(
@@ -37,6 +53,85 @@ function TicketSelection({
       )
     );
   }, [selectedSeats]);
+
+  // Fetch authoritative prices from the backend.
+  useEffect(() => {
+    let isCurrent = true;
+
+    const loadPrices = async () => {
+      if (!showtimeId) {
+        setPrices({
+          adult: null,
+          child: null,
+          wheelchair: null,
+        });
+        setPricingError("Could not identify the selected showtime.");
+        return;
+      }
+
+      setPricingLoading(true);
+      setPricingError("");
+      setPrices({
+        adult: null,
+        child: null,
+        wheelchair: null,
+      });
+
+      try {
+        const [adultResult, childResult, wheelchairResult] =
+          await Promise.all([
+            calculateTicketPricing(showtimeId, "adult"),
+            calculateTicketPricing(showtimeId, "child"),
+            calculateTicketPricing(showtimeId, "wheelchair"),
+          ]);
+
+        if (!isCurrent) return;
+
+        // The controller returns its calculated result in `pricing`.
+        const adultPricing =
+          adultResult.pricing ?? adultResult;
+        const childPricing =
+          childResult.pricing ?? childResult;
+        const wheelchairPricing =
+          wheelchairResult.pricing ?? wheelchairResult;
+        // Check whether this is the first public screening.
+        setIsFirstPublicScreening(
+          Boolean(adultPricing.isFirstPublicScreening)
+        );
+        const nextPrices = {
+          adult: Number(adultPricing.finalPrice),
+          child: Number(childPricing.finalPrice),
+          wheelchair: Number(wheelchairPricing.finalPrice),
+        };
+
+        if (
+          !Object.values(nextPrices).every(
+            (price) => Number.isFinite(price) && price >= 0
+          )
+        ) {
+          throw new Error("The backend returned invalid ticket prices.");
+        }
+
+        setPrices(nextPrices);
+      } catch (error) {
+        if (!isCurrent) return;
+
+        setPricingError(
+          error.message || "Unable to load ticket prices."
+        );
+      } finally {
+        if (isCurrent) {
+          setPricingLoading(false);
+        }
+      }
+    };
+
+    loadPrices();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [showtimeId]);
 
   // Reservation countdown.
   useEffect(() => {
@@ -65,15 +160,11 @@ function TicketSelection({
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
 
-  const basePrice = Number(
-    String(showtime?.ticketPrice ?? "0").replace(/[^\d.]/g, "")
-  );
+  const regularPrice = prices.adult;
+  const childPrice = prices.child;
+  const wheelchairPrice = prices.wheelchair;
 
-  const regularPrice = basePrice;
-  const childPrice = basePrice * 0.5;
-  const wheelchairPrice = basePrice;
-
-  // Resolve the actual database IDs for selected seats.
+  // Resolve database IDs for selected seats.
   const selectedSeatDetails = selectedSeats.map((seatNumber) => {
     const seat = seats.find(
       (item) => String(item.number) === String(seatNumber)
@@ -87,7 +178,7 @@ function TicketSelection({
     };
   });
 
-  // Resolve the actual database IDs for wheelchair spaces.
+  // Resolve database IDs for wheelchair spaces.
   const selectedWheelchairDetails = selectedWheelchairSpaces.map(
     (spaceNumber) => {
       const space = wheelchairSpaces.find(
@@ -103,7 +194,6 @@ function TicketSelection({
     }
   );
 
-  // Calculate quantities from individual ticket assignments.
   const regularQuantity = selectedSeatDetails.filter(
     (item) => item.ticketType === "adult"
   ).length;
@@ -114,23 +204,35 @@ function TicketSelection({
 
   const wheelchairQuantity = selectedWheelchairDetails.length;
 
-  const totalPrice = useMemo(
-    () =>
-      regularQuantity * regularPrice +
-      childQuantity * childPrice +
-      wheelchairQuantity * wheelchairPrice,
-    [
-      regularQuantity,
-      childQuantity,
-      wheelchairQuantity,
-      regularPrice,
-      childPrice,
-      wheelchairPrice,
-    ]
-  );
-
   const totalTickets =
     regularQuantity + childQuantity + wheelchairQuantity;
+
+  // Calculate the total in cents to avoid floating-point rounding issues.
+  const totalPriceCents = useMemo(() => {
+    if (
+      regularPrice === null ||
+      childPrice === null ||
+      wheelchairPrice === null
+    ) {
+      return null;
+    }
+
+    return (
+      regularQuantity * Math.round(regularPrice * 100) +
+      childQuantity * Math.round(childPrice * 100) +
+      wheelchairQuantity * Math.round(wheelchairPrice * 100)
+    );
+  }, [
+    regularQuantity,
+    childQuantity,
+    wheelchairQuantity,
+    regularPrice,
+    childPrice,
+    wheelchairPrice,
+  ]);
+
+  const totalPrice =
+    totalPriceCents === null ? null : totalPriceCents / 100;
 
   const allSeatIdsValid = selectedSeatDetails.every(
     (item) =>
@@ -144,11 +246,17 @@ function TicketSelection({
       Number(item.wheelchairSpaceId) > 0
   );
 
+  const pricingReady =
+    !pricingLoading &&
+    !pricingError &&
+    totalPriceCents !== null;
+
   const canContinue =
     totalTickets > 0 &&
     allSeatIdsValid &&
     allWheelchairIdsValid &&
-    remainingSeconds > 0;
+    remainingSeconds > 0 &&
+    pricingReady;
 
   const handleTicketTypeChange = (seatNumber, ticketType) => {
     setSeatTicketTypes((previous) => ({
@@ -160,7 +268,6 @@ function TicketSelection({
   const handleContinue = () => {
     if (!canContinue) return;
 
-    // Each selected seat has its own ticket type.
     const ticketAssignments = [
       ...selectedSeatDetails.map((item) => ({
         seatId: Number(item.seatId),
@@ -176,8 +283,6 @@ function TicketSelection({
     onContinue?.({
       ticketAssignments,
 
-      // Keep this structure for compatibility with ReviewStep
-      // and the backend quantity validation.
       tickets: {
         regular: regularQuantity,
         child: childQuantity,
@@ -188,7 +293,7 @@ function TicketSelection({
         regular: regularPrice,
         child: childPrice,
         wheelchair: wheelchairPrice,
-        total: Number(totalPrice.toFixed(2)),
+        total: totalPrice,
       },
 
       selectedSeats,
@@ -196,12 +301,24 @@ function TicketSelection({
     });
   };
 
-  const formatPrice = (price) => `${price.toFixed(2)} €`;
+  const formatPrice = (price) =>
+    price === null || price === undefined
+      ? "—"
+      : `${Number(price).toFixed(2)} €`;
 
   return (
     <section className="ticket-selection">
       <div className="ticket-selection-main">
-        <h2>Select your tickets type</h2>
+            {isFirstPublicScreening && (
+          <div className="first-screening-notice">
+            <strong>🎬 First screening at this cinema!</strong>
+            <p>
+              This is the first public screening of this movie at this cinema.
+              A 15% first-screening surcharge is included in your ticket price.
+            </p>
+          </div>
+        )}
+        <h2>Select your tickets</h2>
 
         <div className="reservation-countdown">
           Reservation time remaining:{" "}
@@ -210,6 +327,18 @@ function TicketSelection({
             {String(seconds).padStart(2, "0")}
           </strong>
         </div>
+
+        {pricingLoading && (
+          <p className="ticket-selection-hint">
+            Calculating ticket prices...
+          </p>
+        )}
+
+        {pricingError && (
+          <p className="ticket-selection-hint">
+            {pricingError} Please try again.
+          </p>
+        )}
 
         <div className="ticket-type-list">
           <h3>Regular seats</h3>
@@ -288,12 +417,19 @@ function TicketSelection({
           </p>
         )}
 
-        {!allSeatIdsValid || !allWheelchairIdsValid ? (
+        {(!allSeatIdsValid || !allWheelchairIdsValid) && (
           <p className="ticket-selection-hint">
             Could not identify all selected seats. Please refresh
             the seat map.
           </p>
-        ) : null}
+        )}
+
+        {pricingReady && (
+          <p className="ticket-selection-hint">
+            Child tickets receive a 50% discount. Children aged 12
+            or younger must have their age verified at the entrance.
+          </p>
+        )}
       </div>
 
       <aside className="ticket-summary">
@@ -304,21 +440,33 @@ function TicketSelection({
         <div className="ticket-summary-line">
           <span>Adult × {regularQuantity}</span>
           <span>
-            {formatPrice(regularQuantity * regularPrice)}
+            {formatPrice(
+              regularPrice === null
+                ? null
+                : regularQuantity * regularPrice
+            )}
           </span>
         </div>
 
         <div className="ticket-summary-line">
           <span>Child × {childQuantity}</span>
           <span>
-            {formatPrice(childQuantity * childPrice)}
+            {formatPrice(
+              childPrice === null
+                ? null
+                : childQuantity * childPrice
+            )}
           </span>
         </div>
 
         <div className="ticket-summary-line">
           <span>Wheelchair × {wheelchairQuantity}</span>
           <span>
-            {formatPrice(wheelchairQuantity * wheelchairPrice)}
+            {formatPrice(
+              wheelchairPrice === null
+                ? null
+                : wheelchairQuantity * wheelchairPrice
+            )}
           </span>
         </div>
 

@@ -78,7 +78,7 @@ function BookingManagementPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [dateFilter, setDateFilter] = useState("90days");
+  const [dateFilter, setDateFilter] = useState("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [showCreateBooking, setShowCreateBooking] = useState(false);
@@ -138,7 +138,9 @@ async function confirmCancelBooking() {
     const showtimeDate = getHelsinkiDateKey(booking.start_time);
 
     if (!showtimeDate) return false;
-
+    if (dateFilter === "all") {
+      return true;
+    }
     if (dateFilter === "90days") {
       return showtimeDate >= past90DaysStart && showtimeDate <= today;
     }
@@ -277,6 +279,7 @@ async function confirmCancelBooking() {
   }
 
   return (
+  <div className="admin-page">
     <div className="page-container">
       <div className="admin-layout">
         <AdminSidebar onLogout={logout} />
@@ -340,6 +343,15 @@ async function confirmCancelBooking() {
         </section>
           {/* Date filters */}
           <section className="booking-date-filter">
+            <button
+              type="button"
+              className={`booking-date-button ${
+                dateFilter === "all" ? "active" : ""
+              }`}
+              onClick={() => selectDateFilter("all")}
+            >
+              ALL
+            </button>
             <button
               type="button"
               className={`booking-date-button ${
@@ -520,9 +532,8 @@ async function confirmCancelBooking() {
                         <td>{booking.ticket_count ?? 0}</td>
 
 <td>
-  {["pending", "confirmed"].includes(
-    String(booking.booking_status || "").toLowerCase()
-  ) ? (
+  {String(booking.booking_status || "").toLowerCase() === "pending" &&
+ String(booking.booking_payment_status || "").toLowerCase() === "unpaid" ? (
     <button
       type="button"
       className="booking-cancel-button"
@@ -631,6 +642,7 @@ async function confirmCancelBooking() {
             />
           )}
         </main>
+        </div>
       </div>
     </div>
   );

@@ -640,13 +640,13 @@ export async function getCustomerShowtimes(req, res) {
         JOIN theaters t
           ON r.theater_id = t.theater_id
         WHERE s.movie_id = $1
-          AND s.status = 'scheduled'
-          AND s.start_time > NOW()
-          AND (s.start_time AT TIME ZONE 'Europe/Helsinki')::date
-              >= (NOW() AT TIME ZONE 'Europe/Helsinki')::date
-          AND (s.start_time AT TIME ZONE 'Europe/Helsinki')::date
-              < (NOW() AT TIME ZONE 'Europe/Helsinki')::date + 7
-        ORDER BY s.start_time ASC
+  AND s.status = 'scheduled'
+  AND s.door_open_time > NOW()
+  AND (s.door_open_time AT TIME ZONE 'Europe/Helsinki')::date
+      >= (NOW() AT TIME ZONE 'Europe/Helsinki')::date
+  AND (s.door_open_time AT TIME ZONE 'Europe/Helsinki')::date
+      < (NOW() AT TIME ZONE 'Europe/Helsinki')::date + 7
+ORDER BY s.door_open_time ASC
       `,
       [movieId]
     );
