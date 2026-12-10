@@ -1162,3 +1162,16 @@ export const sendCorporateBookingEmail = async (
     "Failed to send email to customer"
   );
 };
+// Customer ticket pricing
+export const calculateTicketPricing = async (showtimeId, ticketType) => {
+  const response = await fetch(`${BASE_URL}/pricing/calculate`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ showtimeId, ticketType }),
+  });
+
+  return handleResponse(response, "Failed to calculate ticket price");
+};
