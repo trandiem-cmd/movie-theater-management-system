@@ -381,6 +381,7 @@ if (
           s.movie_id,
           s.room_id,
           r.theater_id,
+          s.door_open_time,
           s.start_time,
           s.base_price,
           s.status,
@@ -396,14 +397,14 @@ if (
               AND earlier.status IN ('scheduled', 'completed')
           ) AS is_first_public_screening,
 
-          CASE
-            WHEN $2 = 'reserve'
-              THEN s.start_time - INTERVAL '30 minutes'
-            ELSE LEAST(
-              statement_timestamp() + INTERVAL '30 minutes',
-              s.start_time
-            )
-          END AS booking_expires_at,
+         CASE
+  WHEN $2 = 'reserve'
+    THEN s.door_open_time
+  ELSE LEAST(
+    statement_timestamp() + INTERVAL '30 minutes',
+    s.start_time
+  )
+END AS booking_expires_at,
 
           statement_timestamp() AS database_time
 
@@ -435,7 +436,7 @@ if (
     }
 
     if (
-      new Date(showtime.start_time) <=
+      new Date(showtime.door_open_time) <=
       new Date(showtime.database_time)
     ) {
       await client.query("ROLLBACK");
@@ -444,7 +445,7 @@ if (
       return sendError(
         res,
         400,
-        "This showtime has already started"
+        "Doors have already opened for this showtime"
       );
     }
 

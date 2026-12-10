@@ -9,6 +9,7 @@ import {
   createStaffReservation,
   createBooking,
   cancelReservation,
+  calculateTicketPricing,
 } from "../../api";
 
 import SeatMap from "../../components/seat/SeatMap";
@@ -50,7 +51,17 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
   const [selectedWheelchairSpaces, setSelectedWheelchairSpaces] =
     useState([]);
 
-  const [childQuantity, setChildQuantity] = useState(0);
+  const [seatTicketTypes, setSeatTicketTypes] = useState({});
+
+const [prices, setPrices] = useState({
+  adult: null,
+  child: null,
+  wheelchair: null,
+});
+
+const [pricingLoading, setPricingLoading] = useState(false);
+const [pricingError, setPricingError] = useState("");
+const [isFirstPublicScreening, setIsFirstPublicScreening] = useState(false);
 
   const [moviesLoading, setMoviesLoading] = useState(true);
   const [showtimesLoading, setShowtimesLoading] = useState(false);
@@ -59,23 +70,31 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
 
   const [error, setError] = useState("");
 
-  const basePrice = Number(
-    showtimes.find(
-      (showtime) =>
-        String(showtime.showtime_id) === String(selectedShowtime)
-    )?.base_price || 0
-  );
+  const regularQuantity = selectedSeats.filter(
+  (seatNumber) => seatTicketTypes[String(seatNumber)] !== "child"
+).length;
 
-  const regularQuantity = selectedSeats.length - childQuantity;
-  const wheelchairQuantity = selectedWheelchairSpaces.length;
+const childQuantity = selectedSeats.filter(
+  (seatNumber) => seatTicketTypes[String(seatNumber)] === "child"
+).length;
 
-  const totalQuantity =
-    regularQuantity + childQuantity + wheelchairQuantity;
+const wheelchairQuantity = selectedWheelchairSpaces.length;
 
-  const totalPrice =
-    regularQuantity * basePrice +
-    childQuantity * basePrice * 0.5 +
-    wheelchairQuantity * basePrice;
+const totalQuantity = selectedSeats.length + wheelchairQuantity;
+
+const pricingReady = Object.values(prices).every(
+  (price) => price !== null && Number.isFinite(price)
+);
+
+const totalPrice = pricingReady
+  ? Math.round(
+      (
+        regularQuantity * prices.adult +
+        childQuantity * prices.child +
+        wheelchairQuantity * prices.wheelchair
+      ) * 100
+    ) / 100
+  : null;
 
   // Load movies when the form opens.
   useEffect(() => {
@@ -129,7 +148,7 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
         setSelectedWheelchairSpaces([]);
         setSeats([]);
         setWheelchairSpaces([]);
-        setChildQuantity(0);
+       setSeatTicketTypes({});
         setError("");
 
         const response = await getMovieShowtimes(selectedMovie);
@@ -156,6 +175,86 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
     };
   }, [selectedMovie]);
 
+
+  // Load ticket prices when a showtime is selected.
+useEffect(() => {
+  let isCurrent = true;
+
+  async function loadPrices() {
+    if (!selectedShowtime) {
+      setPrices({
+        adult: null,
+        child: null,
+        wheelchair: null,
+      });
+      setPricingError("");
+      setIsFirstPublicScreening(false);
+      return;
+    }
+
+    setPricingLoading(true);
+    setPricingError("");
+    setPrices({
+      adult: null,
+      child: null,
+      wheelchair: null,
+    });
+
+    try {
+      const [adultResult, childResult, wheelchairResult] =
+        await Promise.all([
+          calculateTicketPricing(selectedShowtime, "adult"),
+          calculateTicketPricing(selectedShowtime, "child"),
+          calculateTicketPricing(selectedShowtime, "wheelchair"),
+        ]);
+
+      if (!isCurrent) return;
+
+      const adultPricing = adultResult.pricing ?? adultResult;
+      const childPricing = childResult.pricing ?? childResult;
+      const wheelchairPricing =
+        wheelchairResult.pricing ?? wheelchairResult;
+
+      const nextPrices = {
+        adult: Number(adultPricing.finalPrice),
+        child: Number(childPricing.finalPrice),
+        wheelchair: Number(wheelchairPricing.finalPrice),
+      };
+
+      if (
+        !Object.values(nextPrices).every(
+          (price) => Number.isFinite(price) && price >= 0
+        )
+      ) {
+        throw new Error("The backend returned invalid ticket prices.");
+      }
+
+      setIsFirstPublicScreening(
+        Boolean(adultPricing.isFirstPublicScreening)
+      );
+
+      setPrices(nextPrices);
+    } catch (err) {
+      if (!isCurrent) return;
+
+      setPricingError(
+        err.message || "Unable to load ticket prices."
+      );
+    } finally {
+      if (isCurrent) {
+        setPricingLoading(false);
+      }
+    }
+  }
+
+  loadPrices();
+
+  return () => {
+    isCurrent = false;
+  };
+}, [selectedShowtime]);
+
+
   // Load available seats when a showtime is selected.
   useEffect(() => {
     let cancelled = false;
@@ -172,7 +271,7 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
         setError("");
         setSelectedSeats([]);
         setSelectedWheelchairSpaces([]);
-        setChildQuantity(0);
+        setSeatTicketTypes({});
 
         const response = await getShowtimeSeats(selectedShowtime);
         const data = getResponseData(response);
@@ -214,29 +313,35 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
       cancelled = true;
     };
   }, [selectedShowtime]);
+function handleSeatClick(seatNumber) {
+  setError("");
 
-  function handleSeatClick(seatNumber) {
-    setError("");
+  if (selectedSeats.includes(seatNumber)) {
+    setSelectedSeats((previous) =>
+      previous.filter((number) => number !== seatNumber)
+    );
 
-    if (selectedSeats.includes(seatNumber)) {
-      setSelectedSeats((previous) =>
-        previous.filter((number) => number !== seatNumber)
-      );
+    setSeatTicketTypes((previous) => {
+      const updated = { ...previous };
+      delete updated[String(seatNumber)];
+      return updated;
+    });
 
-      if (childQuantity > selectedSeats.length - 1) {
-        setChildQuantity(Math.max(0, selectedSeats.length - 1));
-      }
-
-      return;
-    }
-
-    if (totalQuantity >= MAX_TICKETS) {
-      setError("A maximum of six tickets can be selected.");
-      return;
-    }
-
-    setSelectedSeats((previous) => [...previous, seatNumber]);
+    return;
   }
+
+  if (totalQuantity >= MAX_TICKETS) {
+    setError("A maximum of six tickets can be selected.");
+    return;
+  }
+
+  setSelectedSeats((previous) => [...previous, seatNumber]);
+
+  setSeatTicketTypes((previous) => ({
+    ...previous,
+    [String(seatNumber)]: "adult",
+  }));
+}
 
   function handleWheelchairClick(spaceNumber) {
     setError("");
@@ -258,19 +363,6 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
       spaceNumber,
     ]);
   }
-
-  function handleChildQuantityChange(value) {
-    const quantity = Number(value);
-
-    if (
-      Number.isInteger(quantity) &&
-      quantity >= 0 &&
-      quantity <= selectedSeats.length
-    ) {
-      setChildQuantity(quantity);
-    }
-  }
-
   async function handleCreateBooking(event) {
     event.preventDefault();
     setError("");
@@ -342,18 +434,38 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
           "The reservation was created, but its ID was not returned."
         );
       }
+// Create ticket assignments using each seat's selected ticket type.
+const ticketAssignments = [
+  ...seats
+    .filter((seat) => selectedSeats.includes(seat.number))
+    .map((seat) => ({
+      seatId: Number(seat.id),
+      ticketType: seatTicketTypes[String(seat.number)] || "adult",
+    })),
 
-      // Convert the reservation into an unpaid counter booking.
-      await createBooking({
-        reservationId,
-        bookingType: "reserve",
-        tickets: {
-          regular: regularQuantity,
-          child: childQuantity,
-          wheelchair: wheelchairQuantity,
-        },
-        customerEmail: customerEmail.trim(),
-      });
+  ...wheelchairSpaces
+    .filter((space) =>
+      selectedWheelchairSpaces.includes(space.spaceNumber)
+    )
+    .map((space) => ({
+      wheelchairSpaceId: Number(space.id),
+      ticketType: "wheelchair",
+    })),
+];
+
+// Convert the reservation into an unpaid counter booking.
+await createBooking({
+  reservationId,
+  bookingType: "reserve",
+  tickets: {
+    regular: regularQuantity,
+    child: childQuantity,
+    wheelchair: wheelchairQuantity,
+  },
+  ticketAssignments,
+  customerEmail: customerEmail.trim(),
+});
+
 
       bookingCreated = true;
 
@@ -541,81 +653,113 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
                 Total tickets: {totalQuantity} / {MAX_TICKETS}
               </p>
 
-              <hr style={dividerStyle} />
+<hr style={dividerStyle} />
+<h3>Ticket types</h3>
+{pricingLoading && <p>Loading ticket prices...</p>}
 
-              <h3>Ticket types</h3>
+{pricingError && (
+  <p role="alert" className="staff-create-booking-error">
+    {pricingError}
+  </p>
+)}
 
-              <div className="staff-create-booking-ticket-types">
-                <div className="staff-create-booking-ticket-row">
-                  <div>
-                    <strong>Adult tickets: {regularQuantity}</strong>
-                    <p>{formatAmount(basePrice)} each</p>
-                  </div>
-                  <div className="staff-ticket-quantity">
-                    <span>−</span>
-                    <strong>{regularQuantity}</strong>
-                    <span>+</span>
-                  </div>
-                </div>
+{pricingReady && (
+  <>
+    {isFirstPublicScreening && (
+      <div className="staff-first-screening-notice">
+        <strong>First public screening</strong>
+        <p>Special first-screening pricing applies.</p>
+      </div>
+    )}
 
-                <div className="staff-create-booking-ticket-row">
-                  <div>
-                    <strong>Child tickets: {childQuantity}</strong>
-                    <p>
-                      50% discount — {formatAmount(basePrice * 0.5)} each
-                    </p>
-                  </div>
+    <div className="staff-create-booking-ticket-types">
+      <h3>Regular seats</h3>
 
-                  <div className="staff-ticket-quantity">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setChildQuantity((previous) =>
-                          Math.max(0, previous - 1)
-                        )
-                      }
-                      disabled={submitting || childQuantity === 0}
-                    >
-                      −
-                    </button>
+      {selectedSeats.length === 0 ? (
+        <p>No regular seats selected.</p>
+      ) : (
+        selectedSeats.map((seatNumber) => {
+          const ticketType =
+            seatTicketTypes[String(seatNumber)] || "adult";
 
-                    <strong>{childQuantity}</strong>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setChildQuantity((previous) =>
-                          Math.min(selectedSeats.length, previous + 1)
-                        )
-                      }
-                      disabled={
-                        submitting || childQuantity >= selectedSeats.length
-                      }
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                <div className="staff-create-booking-ticket-row">
-                  <div>
-                    <strong>Wheelchair tickets: {wheelchairQuantity}</strong>
-                    <p>{formatAmount(basePrice)} each</p>
-                  </div>
-                  <div className="staff-ticket-quantity">
-                    <span>−</span>
-                    <strong>{wheelchairQuantity}</strong>
-                    <span>+</span>
-                  </div>
-                </div>
+          return (
+            <div className="staff-ticket-row" key={String(seatNumber)}>
+              <div>
+                <h4>Seat {seatNumber}</h4>
+                <span>
+                  {formatAmount(
+                    ticketType === "child" ? prices.child : prices.adult
+                  )}
+                </span>
               </div>
 
-              <hr style={dividerStyle} />
-
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <strong>Total amount</strong>
-                <strong>{formatAmount(totalPrice)}</strong>
+              <div className="staff-ticket-seat-type">
+                <select
+                  value={ticketType}
+                  onChange={(event) =>
+                    setSeatTicketTypes((previous) => ({
+                      ...previous,
+                      [String(seatNumber)]: event.target.value,
+                    }))
+                  }
+                  disabled={submitting}
+                  aria-label={`Ticket type for seat ${seatNumber}`}
+                >
+                  <option value="adult">Adult</option>
+                  <option value="child">Child</option>
+                </select>
               </div>
+            </div>
+          );
+        })
+      )}
+
+      <h3>Wheelchair spaces</h3>
+
+      {selectedWheelchairSpaces.map((spaceNumber) => (
+        <div className="staff-ticket-row" key={String(spaceNumber)}>
+          <div>
+            <h4>Wheelchair space {spaceNumber}</h4>
+            <span>{formatAmount(prices.wheelchair)}</span>
+          </div>
+
+          <strong>Wheelchair</strong>
+        </div>
+      ))}
+    </div>
+
+    <hr style={dividerStyle} />
+
+    <aside className="staff-ticket-summary">
+      <h3>Booking summary</h3>
+
+      <p>{totalQuantity} tickets selected</p>
+
+      <div className="staff-ticket-summary-line">
+        <span>Adult × {regularQuantity}</span>
+        <span>{formatAmount(regularQuantity * prices.adult)}</span>
+      </div>
+
+      <div className="staff-ticket-summary-line">
+        <span>Child × {childQuantity}</span>
+        <span>{formatAmount(childQuantity * prices.child)}</span>
+      </div>
+
+      <div className="staff-ticket-summary-line">
+        <span>Wheelchair × {wheelchairQuantity}</span>
+        <span>
+          {formatAmount(wheelchairQuantity * prices.wheelchair)}
+        </span>
+      </div>
+
+      <div className="staff-ticket-summary-total">
+        <strong>Total amount</strong>
+        <strong>{formatAmount(totalPrice)}</strong>
+      </div>
+    </aside>
+  </>
+)}
+
             </>
           )}
 
@@ -648,19 +792,19 @@ function StaffCreateBookingForm({ onClose, onCreated }) {
 
             <button
               type="submit"
-              disabled={
-                submitting ||
-                moviesLoading ||
-                showtimesLoading ||
-                seatsLoading ||
-                !selectedMovie ||
-                !selectedShowtime ||
-                totalQuantity < 1 ||
-                totalQuantity > MAX_TICKETS ||
-                regularQuantity < 0 ||
-                regularQuantity + childQuantity !== selectedSeats.length ||
-                wheelchairQuantity !== selectedWheelchairSpaces.length
-              }
+            disabled={
+  submitting ||
+  moviesLoading ||
+  showtimesLoading ||
+  seatsLoading ||
+  pricingLoading ||
+  !pricingReady ||
+  Boolean(pricingError) ||
+  !selectedMovie ||
+  !selectedShowtime ||
+  totalQuantity < 1 ||
+  totalQuantity > MAX_TICKETS
+}
               className="staff-bookings-create-button"
             >
               {submitting ? "Creating..." : "Create Counter Booking"}

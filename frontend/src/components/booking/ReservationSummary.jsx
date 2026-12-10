@@ -71,11 +71,12 @@ function ReservationSummary({
   return (
     <aside className="seat-details-section reservation-summary">
       <h2>Your Selection</h2>
-
-      <div className="reservation-selection-count">
-        <span>Selected seats</span>
-        <strong>{totalSelected} / 6</strong>
-      </div>
+{totalSelected > 0 && (
+  <div className="reservation-selection-count">
+    <span>Selected seats</span>
+    <strong>{totalSelected}</strong>
+  </div>
+)}
 
       {totalSelected === 0 ? (
         <p className="reservation-empty">

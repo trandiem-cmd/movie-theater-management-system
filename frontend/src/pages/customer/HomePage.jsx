@@ -107,7 +107,7 @@ function HomePage() {
 
           poster: movie.poster_url,
           ageRating: movie.age_rating || "TBA",
-          status: movie.status,
+          status: movie.computed_status ?? movie.status,
           description: movie.description || "",
           releaseDate: movie.release_date,
           trailerUrl: movie.trailer_url,

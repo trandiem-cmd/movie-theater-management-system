@@ -37,14 +37,14 @@ function ContactPage() {
             Find the contact details for
             your nearest RIO cinema below.
           </p>
-        </header>
-
-        <section className="rio-contact-section">
-          <h2>CONTACT YOUR CINEMA</h2> 
           <p className="rio-section-intro">
             For questions about screenings, tickets, bookings,
             or your cinema visit, please contact the cinema directly.
           </p>
+        </header>
+
+        <section className="rio-contact-section">
+          
 
           {cinemas.map((cinema) => (
             <article className="rio-cinema-contact" key={cinema.name}>

@@ -295,6 +295,8 @@ export async function updateSeat(req, res) {
   }
 }
 
+
+
 // GET /api/showtimes/:id/seats
 export async function getShowtimeSeats(req, res) {
   const showtimeId = Number(req.params.id);
@@ -317,59 +319,61 @@ export async function getShowtimeSeats(req, res) {
 
     const roomId = showtimeResult.rows[0].room_id;
 
-    const seatsResult = await pool.query(
-      `SELECT
-         s.seat_id AS "seatId",
-         s.row_number AS "rowNumber",
-         s.seat_number AS "seatNumber",
-         s.display_order AS "displayOrder",
-         CASE
-           WHEN s.status = 'inactive' THEN 'unavailable'
-           WHEN a.status = 'booked' THEN 'booked'
-           WHEN a.status = 'held'
-             AND a.expires_at > NOW()
-             AND r.status = 'active'
-             AND r.expires_at > NOW()
-             THEN 'held'
-           ELSE 'available'
-         END AS status
-       FROM seats s
-       LEFT JOIN showtime_seat_allocations a
-         ON a.seat_id = s.seat_id
-        AND a.showtime_id = $1
-        AND a.status IN ('held', 'booked')
-       LEFT JOIN reservations r
-         ON r.reservation_id = a.reservation_id
-       WHERE s.room_id = $2
-       ORDER BY s.row_number, s.display_order`,
-      [showtimeId, roomId]
-    );
-
-    const wheelchairResult = await pool.query(
-      `SELECT
-         w.wheelchair_space_id AS "wheelchairSpaceId",
-         w.space_number AS "spaceNumber",
-         CASE
-           WHEN w.status = 'inactive' THEN 'unavailable'
-           WHEN a.status = 'booked' THEN 'booked'
-           WHEN a.status = 'held'
-             AND a.expires_at > NOW()
-             AND r.status = 'active'
-             AND r.expires_at > NOW()
-             THEN 'held'
-           ELSE 'available'
-         END AS status
-       FROM wheelchair_spaces w
-       LEFT JOIN showtime_seat_allocations a
-         ON a.wheelchair_space_id = w.wheelchair_space_id
+   const [seatsResult, wheelchairResult] = await Promise.all([
+  pool.query(
+    `SELECT
+       s.seat_id AS "seatId",
+       s.row_number AS "rowNumber",
+       s.seat_number AS "seatNumber",
+       s.display_order AS "displayOrder",
+       CASE
+         WHEN s.status = 'inactive' THEN 'unavailable'
+         WHEN a.status = 'booked' THEN 'booked'
+         WHEN a.status = 'held'
+           AND a.expires_at > NOW()
+           AND r.status = 'active'
+           AND r.expires_at > NOW()
+           THEN 'held'
+         ELSE 'available'
+       END AS status
+     FROM seats s
+     LEFT JOIN showtime_seat_allocations a
+       ON a.seat_id = s.seat_id
       AND a.showtime_id = $1
       AND a.status IN ('held', 'booked')
-       LEFT JOIN reservations r
-         ON r.reservation_id = a.reservation_id
-       WHERE w.room_id = $2
-       ORDER BY w.space_number`,
-      [showtimeId, roomId]
-    );
+     LEFT JOIN reservations r
+       ON r.reservation_id = a.reservation_id
+     WHERE s.room_id = $2
+     ORDER BY s.row_number, s.display_order`,
+    [showtimeId, roomId]
+  ),
+
+  pool.query(
+    `SELECT
+       w.wheelchair_space_id AS "wheelchairSpaceId",
+       w.space_number AS "spaceNumber",
+       CASE
+         WHEN w.status = 'inactive' THEN 'unavailable'
+         WHEN a.status = 'booked' THEN 'booked'
+         WHEN a.status = 'held'
+           AND a.expires_at > NOW()
+           AND r.status = 'active'
+           AND r.expires_at > NOW()
+           THEN 'held'
+         ELSE 'available'
+       END AS status
+     FROM wheelchair_spaces w
+     LEFT JOIN showtime_seat_allocations a
+       ON a.wheelchair_space_id = w.wheelchair_space_id
+      AND a.showtime_id = $1
+      AND a.status IN ('held', 'booked')
+     LEFT JOIN reservations r
+       ON r.reservation_id = a.reservation_id
+     WHERE w.room_id = $2
+     ORDER BY w.space_number`,
+    [showtimeId, roomId]
+  ),
+]);
 
     return res.status(200).json({
       success: true,

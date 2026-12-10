@@ -339,25 +339,31 @@
 
 .staff-bookings-table {
   width: 100%;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .staff-bookings-table th {
-  padding: 15px 12px;
+  padding: 12px 7px;
   background: linear-gradient(#211b0d, #100e08);
   border-bottom: 1px solid #a98200;
   color: #d6a32c;
+  font-size: 12px;
   font-weight: normal;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .staff-bookings-table td {
-  padding: 16px 12px;
+  padding: 13px 7px;
   border-bottom: 1px solid #332b19;
   color: #e6e0e0;
+  font-size: 13px;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .staff-bookings-table tbody tr:last-child td {
