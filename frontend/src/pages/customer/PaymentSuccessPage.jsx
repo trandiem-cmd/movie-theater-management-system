@@ -142,6 +142,10 @@ function PaymentSuccessPage() {
         Thank you for booking with RIO Cinema.
         Your payment has been confirmed.
       </p>
+      <p>
+      Your tickets have been sent to your registered email address.
+      Please check your inbox (and spam folder) for your booking confirmation and tickets.
+      </p>
 
       <section className="booking-information">
         <h2>Booking Information</h2>

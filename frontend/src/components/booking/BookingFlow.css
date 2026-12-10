@@ -7,3 +7,16 @@
   background: #101010;
   color: #f5f1e8;
 }
+.payment-result__link {
+  color: #d4af37;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.payment-result__link:visited {
+  color: #d4af37;
+}
+
+.payment-result__link:hover {
+  color: #dac47d;
+}

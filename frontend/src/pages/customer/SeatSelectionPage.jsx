@@ -459,10 +459,16 @@ function proceedToBooking() {
         <button
           type="button"
           className="booking-back-link"
-          onClick={() => setCurrentStep(1)}
+          onClick={() => {
+            if (currentStep === 5) {
+              window.location.assign("/");
+            } else {
+              setCurrentStep(1);
+            }
+          }}
         >
           <ArrowLeft size={20} strokeWidth={2} />
-          Back to Seats
+          {currentStep === 5 ? "Back to Home Page" : "Back to Seats"}
         </button>
       )}
 
@@ -477,7 +483,7 @@ function proceedToBooking() {
       <BookingProgress
         currentStep={currentStep}
         onStepClick={(step) => {
-          if (step === 1) {
+          if (currentStep < 5 && step === 1) {
             setCurrentStep(1);
           }
         }}

@@ -356,7 +356,7 @@ function handleRoomChange(event) {
 
                   <p>
                     <strong>Ticket price:</strong>{" "}
-                    €{Number(selectedShowtime.base_price).toFixed(2)}
+                    {Number(selectedShowtime.base_price).toFixed(2)}€
                   </p>
                 </div>
               )}

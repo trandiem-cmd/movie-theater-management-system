@@ -737,6 +737,13 @@ useEffect(() => {
               Please pay at the cinema counter before your
               booking expires.
             </p>
+            <p>
+              You can also view and manage your booking anytime on the{" "}
+              <a href="/my-tickets" className="payment-result__link">
+                My Tickets
+              </a>{" "}
+              page.
+            </p>
           </div>
         ) : (
           <div>
