@@ -1,4 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// Use the same-domain proxy in production to support session cookies.
+const BASE_URL = import.meta.env.PROD
+  ? "/api"
+  : import.meta.env.VITE_API_BASE_URL;
 
 // Test backend and database connection
 export const testBackendConnection = async () => {
