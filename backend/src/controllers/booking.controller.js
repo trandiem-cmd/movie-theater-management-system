@@ -318,9 +318,9 @@ if (
       reservation.booking_method === "counter" &&
       bookingType === "reserve";
 
-      const loyaltyUserId = isStaffCounterReservation
-  ? null
-  : sessionUserId;
+      let loyaltyUserId = isStaffCounterReservation
+        ? reservation.user_id
+        : sessionUserId;
 
     if (
       !isStaffCounterReservation &&
@@ -358,7 +358,20 @@ if (
         "Customer email does not match the reservation"
       );
     }
+    // Identify registered customers for staff-created counter reservations.
+    if (isStaffCounterReservation && !loyaltyUserId) {
+      const customerResult = await client.query(
+        `
+        SELECT user_id
+        FROM users
+        WHERE LOWER(BTRIM(email)) = $1
+        LIMIT 1
+        `,
+        [normalizedCustomerEmail]
+      );
 
+      loyaltyUserId = customerResult.rows[0]?.user_id ?? null;
+    }
     // 8. Check reservation status and expiry.
     if (
       reservation.status !== "active" ||
@@ -470,7 +483,7 @@ END AS booking_expires_at,
          FROM users
          WHERE user_id = $1
          FOR UPDATE`,
-        [sessionUserId]
+        [loyaltyUserId]
       );
 
       if (userResult.rows.length === 0) {
@@ -710,8 +723,11 @@ for (const allocation of ticketAllocations) {
 
     const booking = bookingResult.rows[0];
 
+
     // 17. Claim Loyalty milestones.
-    // Registered customers only.
+    // Only registered customers can claim rewards.
+    // An already claimed or consumed milestone cannot be claimed again.
+
     let successfulClaims = [];
 
     if (loyaltyUserId) {
@@ -731,7 +747,14 @@ for (const allocation of ticketAllocations) {
               status,
               expires_at
            )
-           VALUES ($1, $2, $3, 'claimed', $4)
+           SELECT $1, $2, $3, 'claimed', $4
+           WHERE NOT EXISTS (
+             SELECT 1
+             FROM loyalty_discount_claims
+             WHERE user_id = $1
+               AND milestone_number = $3
+               AND status IN ('claimed', 'consumed')
+           )
            ON CONFLICT DO NOTHING
            RETURNING claim_id, milestone_number`,
           [
