@@ -1,65 +1,120 @@
-# Movie Theater Management System
+# RIO Cinema – Movie Theater Management System
+
+A full-stack web application developed to support cinema operations at RIO Cinema in Oulu and Tampere, Finland.
 
 ## Overview
 
-Movie Theater Management System is a web-based application designed to help Rio Cinema manage its cinema services in Oulu and Tampere, Finland.
+RIO Cinema is a movie theater management system designed to provide customers with a convenient movie-booking experience while giving staff and administrators tools to manage cinema operations.
 
-The system aims to provide customers with an easy and flexible way to browse movies, view screening times, select seats, reserve seats, and purchase tickets. It also provides administrative features for managing cinema operations.
+Customers can browse movies, explore showtimes, select seats, make reservations and purchase tickets. Staff can manage bookings, handle counter payments and validate tickets. Administrators can manage movies, showtimes, theaters, seating arrangements, bookings and other cinema operations.
 
-## Features
+The application brings these features together in one integrated platform.
+
+## Live Application
+
+- **Frontend:** [Open RIO Cinema](https://rio-theater-frontend-aqg4hmbje5b4bagb.switzerlandnorth-01.azurewebsites.net/)
+- **Backend API:** [Open Backend API](https://movie-theater-api-ehd3e4epgqeea6ab.switzerlandnorth-01.azurewebsites.net/api)
+
+## Main Features
 
 ### Customer Features
+
 - Browse movies and view movie details.
-- Search for movies and screening times.
+- Search and explore available showtimes.
 - Watch movie trailers.
-- View cinema information and seating maps.
-- Select available seats and reserve tickets.
-- Purchase tickets without creating an account.
-- Cancel reservations before payment.
-- Request private screenings or group bookings.
-- Receive warnings about age-restricted movies.
+- View cinema information and seating layouts.
+- Select seats and make reservations.
+- Book tickets as a guest or registered customer.
+- Complete online payments using Stripe.
+- Use the available counter-payment option when eligible.
+- Receive booking confirmations and tickets by email.
+- Submit corporate and private screening booking requests.
+- Receive age-restriction warnings for movies.
+
+### Staff Features
+
+- Access a dedicated staff dashboard.
+- View and manage customer bookings.
+- Handle counter payments.
+- Validate tickets.
+- Monitor booking information and reservation statuses.
 
 ### Administration Features
-- Manage movies and screening schedules.
-- Manage cinemas, rooms, and seating maps.
-- Manage bookings and ticket reservations.
-- Manage employee and administrative permissions.
 
-### Business Rules
-- Child discounts are available for customers aged 12 or younger.
-- A 50% discount applies to every tenth ticket, subject to the final business rules.
-- Movies restricted to adults require an age-warning message.
-- Customers requesting more than six seats are directed to a contact request.
-- The seating map must clearly display accessible seats, the screen, and entrances.
+- Access an administration dashboard.
+- Manage movies and movie information.
+- Manage theaters, rooms and seating arrangements.
+- Manage showtimes and schedules.
+- Manage bookings and reservations.
+- Manage corporate booking requests.
+- View reports and statistics.
+- Manage access through role-based permissions.
 
 ## Technology Stack
 
-**Frontend**
+### Frontend
 - React
 - JavaScript
 - Vite
-- CSS
+- HTML and CSS
 
-**Backend**
+### Backend
 - Node.js
 - Express.js
 - JavaScript
+- REST API
 
-**Database**
+### Database
 - PostgreSQL
 - Neon
 
-**Deployment**
-- Azure Static Web Apps — Frontend
-- Azure App Service — Backend
+### External Services
+- TMDB API – Movie information and external movie data.
+- Stripe – Online payment processing.
+- Email service – Booking confirmations and ticket delivery.
 
-**Version Control**
-- Git and GitHub
+### Deployment
+- Microsoft Azure – Frontend and backend hosting.
+- Neon – Cloud-hosted PostgreSQL database.
+
+### Development and Collaboration
+- Git and GitHub – Version control and collaboration.
+- GitHub Projects – Task management and sprint planning.
+- Figma – UI/UX design and prototyping.
+
+## System Architecture
+
+The application follows a frontend–backend architecture.
+
+1. The React frontend provides the user interface.
+2. The Node.js and Express backend handles application logic and API requests.
+3. The PostgreSQL database hosted by Neon stores application data.
+4. External services support movie information, payments and email delivery.
+
+The frontend communicates with the backend through REST API endpoints, while the backend communicates with the database and external services.
+
+## Project Documentation
+
+The following documents are available in the repository's `documents` folder.
+
+| Document | Description |
+|---|---|
+| [Requirements Specification](./documents/AWAP_Requirements_Specification_Template%20(2).pdf) | Project requirements and expected functionality. |
+| [Test Scenarios](./documents/MTMS%20Test%20scenarios.pdf) | Test scenarios and application testing documentation. |
+| [ER Diagram](./documents/Rio%20MTMS%20ER%20Diagram.pdf) | Database entities and relationships. |
+| [Sprint Tasks](./documents/sprint%20tasks.pdf) | Sprint planning and development tasks. |
+
+Additional project resources:
+
+- [System Architecture Diagram](https://unioulu-my.sharepoint.com/:b:/r/personal/mjafarmo25_students_oamk_fi/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fmjafarmo25_students_oamk_fi%2FDocuments%2FAdvanced%20Web%20Applications%20Project%2FMTM%20System%20Architecture.pdf&parent=%2Fpersonal%2Fmjafarmo25_students_oamk_fi%2FDocuments%2FAdvanced%20Web%20Applications%20Project&share=cQrqc3RJ24PeQLWeHYgZ2EQbEgUDcQ1o-IWKphvtsiynIcHUwQ)
+- [Project Presentation](https://unioulu-my.sharepoint.com/:p:/g/personal/mjafarmo25_students_oamk_fi/cQqDRtNoGaZ8TJZD6nyrbTcTEgUDxVNgImu-yFHya1QNc6pdow)
 
 ## Project Structure
 
+The repository is organised into separate frontend and backend applications, along with project documentation.
+
 ```text
-movie-theater-project/
+movie-theater-management-system/
 ├── frontend/
 │   ├── src/
 │   │   ├── assets/
@@ -67,10 +122,8 @@ movie-theater-project/
 │   │   ├── services/
 │   │   ├── App.jsx
 │   │   └── main.jsx
-│   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
-│   └── .gitignore
 │
 ├── backend/
 │   ├── src/
@@ -83,29 +136,35 @@ movie-theater-project/
 │   │   └── server.js
 │   ├── db/
 │   └── package.json
-│   └── .gitignore
+│
+├── documents/
+│   ├── AWAP_Requirements_Specification_Template (2).pdf
+│   ├── MTMS Test scenarios.pdf
+│   ├── Rio MTMS ER Diagram.pdf
+│   └── sprint tasks.pdf
+│
 └── README.md
 ```
 
-## Getting Started
+## Running the Project Locally
 
 ### Prerequisites
 
-Install the following tools before starting development:
+Install the following tools:
 
 - [Node.js](https://nodejs.org/)
 - [Git](https://git-scm.com/)
-- A Neon PostgreSQL account
-- A code editor, such as [Visual Studio Code](https://code.visualstudio.com/)
+- [Visual Studio Code](https://code.visualstudio.com/)
+- A PostgreSQL database, such as [Neon](https://neon.tech/)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/trandiem-cmd/movie-theater-management-system
-cd movie-theater-project
+git clone https://github.com/trandiem-cmd/movie-theater-management-system.git
+cd movie-theater-management-system
 ```
 
-### 2. Set Up the Frontend
+### 2. Install and Run the Frontend
 
 ```bash
 cd frontend
@@ -113,9 +172,9 @@ npm install
 npm run dev
 ```
 
-Vite will display the local development URL in the terminal.
+Vite will display the local frontend address in the terminal.
 
-### 3. Set Up the Backend
+### 3. Install and Run the Backend
 
 Open a separate terminal:
 
@@ -125,85 +184,59 @@ npm install
 npm run start
 ```
 
-The backend requires its environment variables to be configured before connecting to the database.
-
 ### 4. Configure Environment Variables
 
-Create a `.env` file inside the `backend/` directory.
+Configure the required environment variables for the backend and frontend.
 
-Example:
+For example, the backend requires a database connection string:
 
-```dotenv
-PORT=3000
-DATABASE_URL="your-neon-postgresql-connection-string"
+```env
+PORT=3001
+DATABASE_URL=your-neon-postgresql-connection-string
 ```
 
-Use the actual connection string provided by Neon. Never commit credentials or secrets to Git.
+The frontend may require an API base URL:
 
-If the frontend requires a backend URL, configure it in `frontend/.env`:
-
-```dotenv
+```env
 VITE_API_BASE_URL=http://localhost:3001/api
 ```
 
-Only expose non-sensitive configuration through variables prefixed with `VITE_`.
+Additional configuration may be required for external services such as Stripe, TMDB and the email service.
 
-## Database
+Use your own credentials and configuration values. Never commit passwords, API keys or database connection strings to GitHub.
 
-The application uses PostgreSQL hosted by Neon.
+## Testing
 
-Planned data entities include:
+The application was tested throughout development using manual testing, API testing and test scenarios.
 
-- Users
-- Cinemas
-- Rooms
-- Seats
-- Movies
-- Showtimes
-- Bookings
-- Tickets
-- Payments
-- Contact Requests
+Testing covered key functionality, including:
 
-Database migrations should be used to keep the development and production schemas consistent.
+- Movie browsing and showtime availability.
+- Seat selection and reservations.
+- Booking and payment processes.
+- Customer, staff and administrator functionality.
+- Ticket validation.
+- Frontend and backend integration.
+- Deployment and responsive layouts.
 
-## Deployment
+See the [Test Scenarios](./documents/MTMS%20Test%20scenarios.pdf) document for further details.
 
-The planned deployment architecture consists of three independent services:
+## Design
 
-1. **Frontend:** Azure Static Web Apps
-2. **Backend:** Azure App Service
-3. **Database:** Neon PostgreSQL
+The application's visual identity uses a black, gold and red colour scheme inspired by the RIO Cinema brand.
 
-The frontend communicates with the backend through a REST API. The backend connects to Neon using a secure connection string stored in the hosting environment's configuration.
-
-Production credentials must be configured securely and must not be stored in the repository.
-
-## Development Roadmap
-
-- [ ] Define functional and non-functional requirements.
-- [ ] Design use cases and user flows.
-- [ ] Design the database schema.
-- [ ] Implement the Express backend and REST API.
-- [ ] Develop the React frontend.
-- [ ] Implement seat selection and booking.
-- [ ] Implement ticket pricing and discount rules.
-- [ ] Integrate payment processing.
-- [ ] Implement authentication and role-based access control.
-- [ ] Test the application.
-- [ ] Deploy the frontend and backend to Azure.
-
-## Design Guidelines
-
-The website will use gold, red, and black as its primary colors.
-
-The user interface should prioritize usability, clear navigation, accessible seating information, and a straightforward ticket-booking experience.
+The interface was designed to provide clear navigation, consistent layouts and a straightforward experience across customer, staff and administrator pages.
 
 ## Project Status
 
-**Status:** In Development
+**Status: Completed**
 
-This project is being developed incrementally, starting with project setup, requirements analysis, and database design.
+The RIO Cinema Movie Theater Management System was developed as a full-stack team project. The completed application brings together customer booking functionality, staff operations and administrative tools in one integrated cinema management platform.
+
+The project provided practical experience in frontend and backend development, database management, external service integration, testing, deployment and teamwork.
+
+[Demo Video](https://youtu.be/Xcgf1VMFKqw)
 
 ## License
 
+This project was developed as an academic team project. No open-source licence has been specified.
