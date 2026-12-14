@@ -235,6 +235,8 @@ The RIO Cinema Movie Theater Management System was developed as a full-stack tea
 
 The project provided practical experience in frontend and backend development, database management, external service integration, testing, deployment and teamwork.
 
+[Demo Video](https://youtu.be/Xcgf1VMFKqw)
+
 ## License
 
 This project was developed as an academic team project. No open-source licence has been specified.
